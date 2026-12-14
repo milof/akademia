@@ -246,63 +246,10 @@ window.ARKUSZE.missions = window.ARKUSZE.missions || [];
     }
   });
 
-  M.push({
-    id: 'pierwsza-formula',
-    title: 'Uchwyt i pierwsza formuła',
-    subtitle: 'Numery w sekundę i formuła, która liczy za Ciebie',
-    technique: 'Uchwyt i formuła',
-    minutes: 20,
-    why: [
-      'W prawym dolnym rogu zaznaczonej komórki jest mały niebieski kwadracik: **uchwyt wypełniania**. Chwytasz go i ciągniesz, a Arkusz dopisuje dalszy ciąg: 13, 14, 15... Tak nadasz numery nowym rzeczom.',
-      '**Formuła** zaczyna się od `=`. Zamiast liczb wpisujesz w niej **adresy komórek**: `=E2-F2` odejmuje cenę z F2 od ceny z E2, czyli mówi, o ile taniej niż w sklepie kupi rzecz Twój kupujący. Formułę piszesz raz i przeciągasz uchwytem: w każdym wierszu numer zmienia się sam.'
-    ],
-    realWorld: 'W magazynach każdy towar ma numer nadawany seriami, a każde „taniej o 40 zł” w sklepie internetowym to formuła: cena przed minus cena po. Nikt nie liczy tego w głowie dla tysiąca produktów.',
-    example: {
-      intro: 'Kolumna L po przeciągnięciu formuły w dół. Kolumny H–K są jeszcze puste.',
-      sheets: [
-        { caption: 'Karta „Magazyn”: formuła „Taniej o” przeciągnięta w dół', fx: { cell: 'L5', text: '=E5-F5' }, head: true, sel: 'L5', tabs: ['Magazyn'], tab: 0,
-          marks: { E5: 'blue', F5: 'blue', L2: 'ok', L3: 'ok', L4: 'ok', L5: 'ok' }, rows: magazyn({ do: 'L', nry: od(1, 4), puste: ['H', 'I', 'J', 'K'] }) }
-      ],
-      note: 'W L5 formuła to `=E5-F5`, a nie `=E2-F2`. Po przeciągnięciu Arkusz sam zmienił 2 na 5. O to chodzi.'
-    },
-    steps: [
-      { text: 'Karta `Magazyn`. Kliknij **B14**, pierwszą pustą komórkę w kolumnie Rzecz, i wklej osiem nowych rzeczy.', copy: wklej(['B', 'C', 'D', 'E', 'F'], od(13, 20)), tip: 'Wklejasz od kolumny B, bo numery w kolumnie A zrobi uchwyt.' },
-      { text: 'Numery. Zaznacz **A12** i **A13** razem (liczby 11 i 12): kliknij A12, przytrzymaj [[Shift]], kliknij A13. Chwyć niebieski kwadracik w rogu zaznaczenia i przeciągnij w dół do **A21**. Masz numery od 13 do 20.', tip: 'Dwie komórki pokazują wzór: co jeden w górę. Jedna komórka z liczbą 12 dałaby same dwunastki.' },
-      { text: 'Platforma. W **G2** wpisz `Vinted`, zaznacz **G2:G21** i wciśnij [[Ctrl]] + [[D]], czyli „wypełnij w dół”. Potem wpisz `OLX` przy numerach **3, 4, 7, 8, 11, 12, 16 i 18**.', tip: 'Po pierwszym OLX wystarczy wpisać `O`: Arkusz podpowiada resztę, a [[Enter]] ją przyjmuje.' },
-      { text: 'Pierwsza formuła. W **L1** wpisz `Taniej o`. Kliknij **L2** i wpisz: `=`, potem **kliknij myszką E2**, wpisz `-`, kliknij **F2**, [[Enter]].', copy: '=E2-F2', tip: 'Klikanie wpisuje adres za Ciebie i nie robi literówek. Każda komórka w formule dostaje kolorową ramkę.' },
-      { text: 'Kliknij **L2** i przeciągnij uchwyt do **L21**. Kliknij **L5** i spójrz na pasek formuły: numer wiersza zmienił się sam. Zmień cenę w **F2** z 15 na 20 i patrz na L2. Cofnij [[Ctrl]] + [[Z]].' },
-      { text: 'Kliknij literę **L** i ustaw {{Formatuj}} → {{Liczba}} → {{Waluta}}. Która rzecz jest najbardziej okazyjna?' }
-    ],
-    check: [
-      'Masz numery od 1 do 20, a 13–20 zrobiłeś bez wpisywania.',
-      'Cała kolumna G jest wypełniona, w tym osiem razy OLX.',
-      'W kolumnie L są wyniki, a na pasku nad siatką formuły z adresami.',
-      'Zmiana ceny w F zmienia wynik w L bez Twojej pomocy.'
-    ],
-    variants: [
-      { text: 'Połowa ceny nowej. Gwiazdka to mnożenie, ukośnik dzielenie:', copy: '=E2/2' },
-      { text: 'O jaką część taniej niż nowa? Potem {{Formatuj}} → {{Liczba}} → {{Procent}}:', copy: '=(E2-F2)/E2' },
-      { text: 'Daty i dni tygodnia też idą uchwytem: wpisz w wolnej komórce `poniedziałek` albo dzisiejszą datę ([[Ctrl]] + [[;]]) i przeciągnij w dół. Potem skasuj.' }
-    ],
-    solo: {
-      text: 'Na karcie `Pomysły` dopisz kolumny `Cena nowej` i `Moja cena` dla swoich pięciu rzeczy (mogą być zgadywane), a obok formułę „Taniej o”. Bez kopiowania z kroków.',
-      hints: ['Formuła zaczyna się od =.', 'Napisz ją w pierwszym wierszu i przeciągnij.']
-    },
-    discovery: { text: 'Wpisz w wolnej komórce formułę poniżej. Losuje numer od 1 do 20: to rzecz, którą dziś sfotografujesz. Wpisz coś w innej komórce, a losuje od nowa. Na końcu ją skasuj.', copy: '=LOS.ZAKR(1;20)' },
-    parent: 'Pokaż rodzicowi kolumnę „Taniej o”. Zmień jedną cenę na jego oczach i pokaż, że wynik przelicza się sam.',
-    forParent: {
-      teaches: 'Uchwyt wypełniania (serie liczb), wypełnianie w dół Ctrl + D, formuła ze znakiem równości i adresami zamiast liczb, przeciąganie formuły, przeliczanie po zmianie danych.',
-      ask: 'Zmień dowolną cenę i zapytaj, dlaczego wynik się zmienił. Zapytaj, czemu do numerów zaznacza dwie komórki, a nie jedną.'
-    }
-  });
-
-  /* ---------- Misja 1 w trzech wersjach do wyboru (grudzień 2026) ----------
-     Te same ćwiczenia, trzy sposoby tłumaczenia: A „Zrób i zrozum”, B „Z Kratkiem”, C „Najpierw pobaw się”.
-     Strona pokazuje je pod #/misja/pierwsza-formula/a, /b, /c, z paskiem do przełączania.
-     Po wyborze wybrana wersja zastępuje misję wyżej, a reszta tego bloku idzie do kosza. */
+  /* Misję 1 prowadzi Kratek, gadająca komórka (od grudnia 2026; wersje A i C z porównania są w historii gita).
+     Rozmowa przeplata się z krokami, więc misja ma `flow` zamiast `example` i `steps`, a obrazki przy krokach
+     to wycinki Magazynu z pomocnika widok(). Wzór dla kolejnych misji: krótkie dymki, kroki, zagadka „zgadnij, zanim zrobisz”. */
   (function () {
-    var BAZA = M[M.length - 1];
-    function z(krok, dodatki) { var k = {}, p; for (p in krok) k[p] = krok[p]; for (p in dodatki) k[p] = dodatki[p]; return k; }
     var poL = function (k, w) { return k === 'L' && w > 2; };
 
     // Obrazki przy krokach: wycinki Magazynu na tym etapie misji.
@@ -329,7 +276,7 @@ window.ARKUSZE.missions = window.ARKUSZE.missions || [];
       testPo: widok({ caption: 'Po: 20 zł w F2, L2 policzone od nowa', kol: ['E', 'F', 'L'], wiersze: [2], zmiany: { 2: { F: 20 } }, marks: { F2: 'note', L2: 'ok' } })
     };
 
-    // Kroki w Arkuszu: te same we wszystkich wersjach. Wersje dokładają do nich wyjaśnienia.
+    // Kroki w Arkuszu. Kratek tłumaczy je w dymkach między krokami.
     var K = {
       wklej: { text: 'Otwórz plik **Sklep treningowy**, kartę **Magazyn**. Kliknij komórkę **B14**: to pierwsza pusta kratka pod nazwami rzeczy. Skopiuj osiem nowych rzeczy przyciskiem **Kopiuj** i wciśnij [[Ctrl]] + [[V]].',
         copy: wklej(['B', 'C', 'D', 'E', 'F'], od(13, 20)), tip: 'Wklejasz od kolumny B, a nie od A. Kolumnę A z numerami wypełni za chwilę uchwyt.' },
@@ -347,114 +294,31 @@ window.ARKUSZE.missions = window.ARKUSZE.missions || [];
       waluta: { text: 'Kliknij literę **L** nad kolumną, żeby zaznaczyć całą kolumnę. Wybierz {{Formatuj}} → {{Liczba}} → {{Waluta}}. Teraz przejrzyj kolumnę L: która rzecz jest najbardziej okazyjna, czyli tańsza od sklepu o najwięcej złotych?' }
     };
 
-    var REAL = 'W magazynach każdy towar dostaje numer seriami, tak jak Twoje 13, 14, 15. A każde „taniej o 40 zł” w sklepie internetowym to formuła: cena przed minus cena po. Nikt nie liczy tego w głowie dla tysiąca produktów.';
     var NAJ = W.reduce(function (a, b) { return b.L > a.L ? b : a; });
-    var SPRAWDZ = [
-      'W kolumnie A masz numery od 1 do 20. Numerów od 13 do 20 nie wpisałeś ręcznie.',
-      'W kolumnie G jest ' + ileGdzie('G', 'Vinted') + ' razy Vinted i ' + ileGdzie('G', 'OLX') + ' razy OLX.',
-      'Gdy klikniesz dowolną komórkę w kolumnie L, w pasku fx widać formułę z adresami z jej wiersza, np. `=E7-F7`.',
-      'Zmiana ceny w kolumnie F od razu zmienia wynik w L.',
-      'Najbardziej okazyjna jest rzecz nr ' + NAJ.A + ', ' + NAJ.B + ': ' + zl(NAJ.L) + ' taniej niż w sklepie.'
-    ];
-    var SOLO = {
-      text: 'Otwórz kartę `Pomysły` z misji 0. Dopisz kolumny `Cena nowej` i `Moja cena` z cenami Twoich pięciu rzeczy. Ceny mogą być zgadywane. Obok zrób kolumnę `Taniej o` z formułą przeciągniętą w dół. Bez patrzenia w kroki.',
-      hints: ['Nagłówki: w C1 `Cena nowej`, w D1 `Moja cena`, w E1 `Taniej o`.', 'W E2: wpisz `=`, kliknij C2, wpisz `-`, kliknij D2, [[Enter]]. Potem uchwyt w dół.', 'Sprawdź się: kliknij E4. W pasku fx powinno być `=C4-D4`.']
-    };
     var DZIALANIA = [
       { code: '=E2-F2', t: '**Minus** odejmuje. Ile taniej, ile zostało.' },
       { code: '=F2+10', t: '**Plus** dodaje. Twoja cena i 10 zł za wysyłkę.' },
       { code: '=F2*2', t: '**Gwiazdka** mnoży. Ile za dwie takie same rzeczy.' },
       { code: '=E2/2', t: '**Ukośnik** dzieli. Połowa ceny ze sklepu.' }
     ];
+
     var STALE = 'Liczby, które się nie zmieniają, jak 2 albo 10, możesz wpisać wprost. Ceny zawsze bierz z adresów, żeby wynik szedł za nimi.';
     var DALEJ = 'Zasada na zawsze: gdy chcesz coś policzyć w głowie albo na kalkulatorze, napisz formułę. W następnej misji poznasz **funkcje**, czyli formuły z nazwą. `SUMA` doda całą kolumnę naraz.';
-    var WSPOLNE = { minutes: 30, realWorld: REAL, check: SPRAWDZ, solo: SOLO, example: null, variants: null, discovery: null, parent: null,
-      subtitle: 'Numery, które piszą się same, i formuła, która liczy za Ciebie' };
 
-    /* ===== Wersja A: Zrób i zrozum ===== */
-    var A1 = z(WSPOLNE, {
-      wersja: { nazwa: 'Zrób i zrozum', opis: 'Po każdym kroku zielona ramka **Co się stało?** w jednym, dwóch zdaniach, a pod nią rozwijane **Dlaczego tak?** dla ciekawych. Na początku słowniczek czterech słów z obrazkami, przy krokach obrazki przed i po, na końcu zagadki do kliknięcia i karta „co dalej”. Najbliżej obecnej misji.' },
-      why: [
-        'Dziś poznasz dwie sztuczki, które oszczędzają mnóstwo pisania.',
-        '**Uchwyt** dopisze numery za Ciebie: 13, 14, 15 i tak dalej.',
-        '**Formuła** policzy za Ciebie, o ile taniej od sklepu sprzedajesz każdą rzecz. A gdy zmienisz cenę, wynik sam się poprawi.'
-      ],
-      flow: [
-        { title: 'Cztery nowe słowa', blocks: [
-          'Te słowa pojawią się w krokach. Gdy któreś wyleci Ci z głowy, wróć tutaj.',
-          { glossary: [
-            { term: 'Adres komórki', def: 'Litera kolumny i numer wiersza, jak w grze w statki. **E2** to kolumna E, wiersz 2.',
-              sheet: { cols: ['D', 'E', 'F'], rowNums: [1, 2, 3], rows: [['', '', ''], ['', 'E2', ''], ['', '', '']], marks: { E2: 'blue' } } },
-            { term: 'Uchwyt', def: 'Mały niebieski kwadracik w rogu zaznaczenia. Chwytasz go myszką i ciągniesz, a Arkusz dopisuje dalszy ciąg.',
-              sheet: { cols: ['A'], rowNums: [12, 13, 14], rows: [['11'], ['12'], ['']], marks: { A12: 'blue', A13: 'blue' }, sel: 'A13' } },
-            { term: 'Formuła', def: 'Polecenie dla Arkusza: „policz to”. Zawsze zaczyna się od znaku `=`.', code: '=E2-F2' },
-            { term: 'Pasek fx', def: 'Pasek nad siatką. Komórka pokazuje wynik, a pasek fx pokazuje formułę, z której ten wynik się wziął.',
-              sheet: { fx: { cell: 'L2', text: '=E2-F2' }, cols: ['L'], rowNums: [2], rows: [[zl(W[0].L)]], sel: 'L2' } }
-          ] }
-        ] },
-        { title: 'Zobacz, jak to wygląda', blocks: [
-          'Tak będzie wyglądał Magazyn po tej misji. Nowa kolumna **L** liczy, o ile taniej od sklepu sprzedajesz każdą rzecz.',
-          { sheet: BAZA.example.sheets[0] }
-        ] },
-        { title: 'Teraz Ty', blocks: [
-          'Odhaczaj kroki, gdy je zrobisz. Po kroku przeczytaj zieloną ramkę **Co się stało?**. To jedno, dwa zdania, a dzięki nim wiesz, co robisz, a nie tylko klikasz.',
-          { steps: [
-            z(K.wklej, { what: 'W wierszach od 14 do 21 stoi osiem nowych rzeczy. W kolumnie **Nr** jest przy nich pusto. Tak ma być.' }),
-            K.zaznacz,
-            z(K.ciagnij, { what: 'Arkusz sam wpisał 13, 14, 15… aż do 20. Ty nie wpisałeś ani jednej cyfry.',
-              more: { q: 'Dlaczego zaznaczasz dwie komórki, a nie jedną?', a: [
-                'Z dwóch liczb Arkusz odgaduje wzór. 11 i 12 to „co jeden w górę”, więc dalej idzie 13, 14, 15.',
-                'Z jednej liczby wzoru nie widać. Gdybyś zaznaczył samo 12, dostałbyś same dwunastki: 12, 12, 12.',
-                'Wzór może być inny. Z 10 i 20 Arkusz zrobi 30, 40, 50, czyli co dziesięć.'] } }),
-            K.vinted,
-            z(K.ctrlD, { what: 'Każda komórka od G2 do G21 ma teraz „Vinted”. [[Ctrl]] + [[D]] skopiował górną komórkę w dół, do końca zaznaczenia. Łatwo zapamiętać: **D jak down**, po angielsku „w dół”.',
-              more: { q: 'Uchwyt czy Ctrl + D?', a: [
-                'Uchwyt szuka wzoru i dopisuje dalszy ciąg. Ctrl + D niczego nie zgaduje, zawsze kopiuje to samo.',
-                'Chcesz numery 13, 14, 15? Uchwyt. Chcesz wszędzie to samo słowo? Ctrl + D.'] } }),
-            K.olx,
-            z(K.formula, { what: 'W L2 pojawił się wynik: 49,90 minus 15, czyli **34,90**. Arkusz policzył to sam. Kliknij L2 jeszcze raz i spójrz na pasek **fx**: w komórce jest wynik, a w pasku formuła, z której się wziął.',
-              more: { q: 'Dlaczego adresy, a nie liczby?', a: [
-                'Mogłeś wpisać `=49,9-15`. Wynik byłby ten sam, ale tylko dziś.',
-                'Takie liczby są wpisane na sztywno. Gdy zmienisz cenę w F2, wynik zostanie stary i będzie zły.',
-                'Adres `F2` znaczy: „weź to, co **teraz** jest w F2”. Zmienisz cenę, wynik policzy się od nowa.'] } }),
-            z(K.wDol, { what: 'Każda rzecz ma swój wynik. Jedna formuła dała dwadzieścia wyników.' }),
-            z(K.l5, { what: 'W pasku jest `=E5-F5`, a nie `=E2-F2`. Przy przeciąganiu Arkusz sam zmienił numer wiersza.',
-              more: { q: 'Dlaczego numer wiersza się zmienił?', a: [
-                'Formuła nie pamięta miejsca, tylko drogę. `=E2-F2` w L2 znaczy: „weź liczbę z kolumny E w **moim** wierszu i odejmij liczbę z kolumny F w **moim** wierszu”.',
-                'W wierszu 5 „mój wiersz” to 5. Dlatego każda rzecz liczy swoje własne ceny, a nie ceny Harry’ego Pottera z wiersza 2.'] } }),
-            z(K.test, { what: 'L2 zmieniło się z 34,90 na 29,90. Nie ruszałeś L2, a wynik od razu jest dobry. Na tym polega cała siła arkusza.' }),
-            z(K.waluta, { what: 'Cała kolumna L pokazuje zł, także w wierszach, które dopiszesz później. To dalej zwykłe liczby, więc Arkusz może na nich liczyć.' })
-          ] }
-        ] },
-        { title: 'Sprawdź, czy rozumiesz', blocks: [
-          'Kliknij odpowiedź. Pomyłka nic nie kosztuje, możesz próbować dalej.',
-          { quiz: { q: 'W **L2** jest `=E2-F2`. Przeciągasz formułę do L21. Co będzie w pasku fx, gdy klikniesz **L7**?',
-            options: ['`=E2-F2`', '`=E7-F7`', '`=E7-F2`'], ok: 1, why: 'Tak. Formuła liczy ze **swojego** wiersza, więc w wierszu 7 bierze E7 i F7.' } },
-          { quiz: { q: 'Zmieniasz cenę w **F4** ze 150 na 120. Co musisz zrobić z **L4**?',
-            options: ['Wpisać nowy wynik', 'Nic, L4 przeliczy się samo', 'Przeciągnąć formułę jeszcze raz'], ok: 1, why: 'Tak. L4 patrzy na F4, więc zauważa każdą zmianę.' } },
-          { quiz: { q: 'Zaznaczasz **jedną** komórkę z liczbą 20 i ciągniesz uchwyt w dół. Co dostaniesz?',
-            options: ['21, 22, 23…', '20, 20, 20…', 'Nic się nie stanie'], ok: 1, why: 'Tak. Z jednej liczby nie widać wzoru, więc Arkusz kopiuje. Do ciągu potrzebujesz dwóch liczb, np. 19 i 20.' } },
-          { quiz: { q: 'Kolega wpisał w L2 `=49,9-15`. Wynik jest dobry. Co jest nie tak?',
-            options: ['Nic, wszystko gra', 'Po zmianie ceny wynik się nie zmieni', 'Brakuje znaku równości'], ok: 1, why: 'Tak. Liczby są wpisane na sztywno. Z adresami, `=E2-F2`, wynik idzie za cenami.' } },
-          { quiz: { q: 'Wpisujesz w komórkę `E2-F2`, bez znaku `=`. Co zobaczysz?',
-            options: ['Wynik 34,90', 'Napis E2-F2', 'Błąd'], ok: 1, why: 'Tak. Bez `=` Arkusz myśli, że to zwykły tekst, i niczego nie liczy.' } }
-        ] },
-        { title: 'Co dalej z formułą', blocks: [
-          'Formuła umie więcej niż odejmowanie. Te cztery znaki działają tak jak na matematyce:',
-          { ops: DZIALANIA }, STALE, DALEJ
-        ] }
-      ]
-    });
-
-    /* ===== Wersja B: Z Kratkiem ===== */
-    var B1 = z(WSPOLNE, {
-      wersja: { nazwa: 'Z Kratkiem', opis: 'Prowadzi **Kratek**, gadająca komórka. Tłumaczy w krótkich dymkach jak starszy kolega, a w dymkach „Ty” zadaje pytania, które dziecko by zadało. Dwie zagadki „zgadnij, zanim zrobisz”. Kroki i obrazki te same co w innych wersjach.' },
+    M.push({
+      id: 'pierwsza-formula',
+      title: 'Uchwyt i pierwsza formuła',
+      subtitle: 'Numery, które piszą się same, i formuła, która liczy za Ciebie',
+      technique: 'Uchwyt i formuła',
+      minutes: 30,
+      updated: '2026-12-14',
       why: [{ chat: [
         { k: 'kratek', t: 'Cześć, jestem **Kratek**. Jestem komórką, czyli jedną kratką arkusza. Ten niebieski kwadracik w moim rogu jeszcze Ci się dziś przyda.' },
         { k: 'kratek', t: 'Pokażę Ci dwie sztuczki, które robią robotę za Ciebie. **Uchwyt** dopisze numery. **Formuła** policzy, o ile taniej od sklepu sprzedajesz każdą rzecz.' },
         { k: 'ty', t: 'Przecież umiem odejmować.' },
         { k: 'kratek', t: 'Jasne. Tylko że rzeczy masz 20, a w prawdziwym sklepie może ich być 40. I po każdej zmianie ceny liczyłbyś od nowa. Formuła przelicza się sama, w sekundę.' }
       ] }],
+      realWorld: 'W magazynach każdy towar dostaje numer seriami, tak jak Twoje 13, 14, 15. A każde „taniej o 40 zł” w sklepie internetowym to formuła: cena przed minus cena po. Nikt nie liczy tego w głowie dla tysiąca produktów.',
       flow: [
         { title: 'Część 1: Nowy towar', blocks: [
           { chat: [{ k: 'kratek', t: 'Najpierw dorzućmy osiem rzeczy do Magazynu.' }] },
@@ -524,78 +388,23 @@ window.ARKUSZE.missions = window.ARKUSZE.missions || [];
           ] }
         ] }
       ],
-      solo: { kto: 'kratek', text: 'Teraz sam, beze mnie. Otwórz kartę `Pomysły` z misji 0. Dopisz kolumny `Cena nowej` i `Moja cena` z cenami Twoich pięciu rzeczy, mogą być zgadywane. Obok zrób kolumnę `Taniej o` z formułą przeciągniętą w dół. Dasz radę.', hints: SOLO.hints }
-    });
-
-    /* ===== Wersja C: Najpierw pobaw się ===== */
-    var ZABAWA = {
-      cols: ['B', 'E', 'F', 'L'], heads: { B: 'Rzecz', E: 'Cena nowej', F: 'Moja cena', L: 'Taniej o' },
-      rows: od(1, 5).map(function (nr) { var r = RZECZY[nr - 1]; return { B: r[1], E: r[4], F: r[5] }; }),
-      edit: ['F'], wynik: 'L', zl: ['E', 'F', 'L'], przeciagnij: true,
-      licz: function (r) { return r.E - r.F; },
-      formula: function (n) { return '=E' + n + '-F' + n; },
-      refs: function (n) { return ['E' + n, 'F' + n]; },
-      start: 'Zacznij od kliknięcia komórki **L2**.',
-      komunikat: {
-        klik: function (k, n, jest) {
-          if (k === 'L' && !jest) return 'L' + n + ' jest jeszcze puste. Wciśnij **Przeciągnij uchwyt L2 w dół**, a formuła tu zjedzie.';
-          if (k === 'L' && n === 2) return 'W komórce widać wynik, a w pasku fx formułę `=E2-F2`. Niebieska i czerwona ramka pokazują, z których komórek formuła liczy.';
-          if (k === 'L') return 'W L' + n + ' jest `=E' + n + '-F' + n + '`, a nie `=E2-F2`. Formuła liczy ceny ze **swojego** wiersza.';
-          if (k === 'F') return 'To Twoja cena, zwykła liczba. Wpisz inną i patrz na kolumnę L.';
-          return 'To zwykła wartość, nie formuła. Pasek fx pokazuje to samo co komórka.';
-        },
-        zmiana: function (n, r, wynik, jest) {
-          if (isNaN(r.F)) return 'W F' + n + ' nie ma liczby, więc Arkusz nie umie odjąć i pokazuje błąd. Wpisz samą liczbę, np. 20.';
-          if (!jest) return 'Zmieniłeś F' + n + ', ale w L' + n + ' nie ma jeszcze formuły, więc nic się nie przeliczyło. Przeciągnij uchwyt w dół.';
-          return 'Zmieniłeś F' + n + ', a **L' + n + '** przeliczyło się samo: ' + zl(r.E) + ' − ' + zl(r.F) + ' = ' + zl(wynik) + '.';
-        },
-        zjechala: 'Formuła zjechała w dół i każdy wiersz ma swój wynik. Kliknij **L5** i przeczytaj, co jest w pasku fx.'
-      },
-      rozbierz: { tytul: 'Rozbierz formułę z L2 na części. Kliknij każdą:', czesci: [
-        { t: '=', d: '**Znak równości** mówi Arkuszowi: „to nie tekst, to rachunek”. Bez niego w komórce zobaczysz napis E2-F2 zamiast wyniku.' },
-        { t: 'E2', ref: 'E2', kolor: 'r1', d: '**E2** to adres: kolumna E, wiersz 2. Arkusz bierze liczbę, która **teraz** tam stoi, czyli cenę w sklepie.' },
-        { t: '-', d: '**Minus**, czyli odejmij. Możesz też dodawać `+`, mnożyć `*` i dzielić `/`.' },
-        { t: 'F2', ref: 'F2', kolor: 'r2', d: '**F2** to drugi adres: kolumna F, wiersz 2. Twoja cena.' }
-      ] }
-    };
-    var C1 = z(WSPOLNE, {
-      wersja: { nazwa: 'Najpierw pobaw się', opis: 'Zanim otworzy Arkusz, bawi się **mini-arkuszem na stronie**: zmienia cenę i widzi, jak wynik liczy się sam, „przeciąga” formułę i patrzy, jak zmienia się numer wiersza, rozkłada formułę na części. Potem te same kroki w trzech etapach, każdy z ramką **Teraz już wiesz**, i ściąga na później.' },
-      why: [
-        'Dziś dwie sztuczki. **Uchwyt** dopisuje numery za Ciebie. **Formuła** liczy za Ciebie i sama się poprawia, gdy zmienisz cenę.',
-        'Najpierw pobawisz się formułą tutaj, na stronie. Potem zrobisz to samo w swoim Magazynie.'
+      solo: { kto: 'kratek', text: 'Teraz sam, beze mnie. Otwórz kartę `Pomysły` z misji 0. Dopisz kolumny `Cena nowej` i `Moja cena` z cenami Twoich pięciu rzeczy, mogą być zgadywane. Obok zrób kolumnę `Taniej o` z formułą przeciągniętą w dół. Dasz radę.', hints: [
+        'Nagłówki: w C1 `Cena nowej`, w D1 `Moja cena`, w E1 `Taniej o`.',
+        'W E2: wpisz `=`, kliknij C2, wpisz `-`, kliknij D2, [[Enter]]. Potem uchwyt w dół.',
+        'Sprawdź się: kliknij E4. W pasku fx powinno być `=C4-D4`.'
+      ] },
+      check: [
+        'W kolumnie A masz numery od 1 do 20. Numerów od 13 do 20 nie wpisałeś ręcznie.',
+        'W kolumnie G jest ' + ileGdzie('G', 'Vinted') + ' razy Vinted i ' + ileGdzie('G', 'OLX') + ' razy OLX.',
+        'Gdy klikniesz dowolną komórkę w kolumnie L, w pasku fx widać formułę z adresami z jej wiersza, np. `=E7-F7`.',
+        'Zmiana ceny w kolumnie F od razu zmienia wynik w L.',
+        'Najbardziej okazyjna jest rzecz nr ' + NAJ.A + ', ' + NAJ.B + ': ' + zl(NAJ.L) + ' taniej niż w sklepie.'
       ],
-      flow: [
-        { title: 'Pobaw się, zanim otworzysz Arkusz', blocks: [
-          'To kawałek Magazynu, który działa jak prawdziwy arkusz. Spróbuj po kolei:',
-          { list: [
-            'Kliknij **L2**. Komórka pokazuje wynik, a pasek **fx** formułę.',
-            'Wpisz inną cenę w żółtej komórce **F2**, np. 20. Patrz na L2.',
-            'Wciśnij **Przeciągnij uchwyt L2 w dół**. Potem kliknij **L5**.',
-            'Kliknij po kolei części formuły pod tabelą.'
-          ] },
-          { play: ZABAWA }
-        ] },
-        { title: 'Teraz w prawdziwym Arkuszu', blocks: [
-          'Trzy etapy po kilka kroków. Odhaczaj kroki, gdy je zrobisz.',
-          { stage: 'Etap 1 z 3', title: 'Numery same się piszą', goal: 'Dopiszesz osiem rzeczy i nadasz im numery bez wpisywania cyfr.' },
-          { steps: [K.wklej, K.zaznacz, K.ciagnij] },
-          { learned: '**Uchwyt** dopisuje dalszy ciąg, gdy widzi wzór. Wzór pokazujesz dwiema komórkami: 11 i 12 dają 13, 14, 15. Z jednej komórki dostałbyś kopie: 12, 12, 12.' },
-          { stage: 'Etap 2 z 3', title: 'Jedno słowo w dwudziestu wierszach', goal: 'Wpiszesz platformę wszystkim rzeczom jednym skrótem.' },
-          { steps: [K.vinted, K.ctrlD, K.olx] },
-          { learned: '[[Ctrl]] + [[D]] kopiuje górną komórkę w dół, do końca zaznaczenia. **D jak down**, po angielsku „w dół”. Uchwyt zgaduje wzór, a Ctrl + D zawsze kopiuje to samo.' },
-          { stage: 'Etap 3 z 3', title: 'Formuła w Twoim Magazynie', goal: 'To samo co w zabawie wyżej, tylko naprawdę.' },
-          { steps: [K.formula, K.wDol, K.l5, K.test, K.waluta] },
-          { learned: '**Formuła** zaczyna się od `=` i liczy z adresów, więc sama się przelicza, gdy zmienisz cenę. Przeciągnięta w dół zmienia numer wiersza, dlatego każda rzecz liczy swoje własne ceny.' }
-        ] },
-        { title: 'Ściąga na później', blocks: [
-          'Formuła umie więcej niż odejmowanie. Te cztery znaki działają tak jak na matematyce:',
-          { ops: DZIALANIA }, STALE, DALEJ
-        ] }
-      ]
+      forParent: {
+        teaches: 'Uchwyt wypełniania (ciąg liczb z dwóch komórek, kopie z jednej), wypełnianie w dół Ctrl + D, formuła ze znakiem równości i adresami zamiast liczb, przeciąganie formuły i zmiana numeru wiersza, przeliczanie po zmianie danych, cztery działania.',
+        ask: 'Zmień dowolną cenę i zapytaj, dlaczego wynik się zmienił. Zapytaj, czemu w L5 jest =E5-F5, a nie =E2-F2, i czemu do numerów zaznacza dwie komórki, a nie jedną.'
+      }
     });
-
-    window.ARKUSZE.wersje = window.ARKUSZE.wersje || {};
-    window.ARKUSZE.wersje[BAZA.id] = { a: A1, b: B1, c: C1 };
   })();
 
   M.push({

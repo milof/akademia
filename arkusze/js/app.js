@@ -65,7 +65,7 @@
      Pola: rows, head (pierwszy wiersz to nagłówek), marks { adres: klasa }, sel, editing, fx { cell, text, refs },
      caption, note, tabs/tab. Wycinek arkusza: `cols` (litery kolumn, np. ['B', 'E', 'F', 'L']) i `rowNums`
      (numery wierszy, np. [1, 12, 13]); przeskok w literach albo numerach rysuje wąską przerwę „⋯”.
-     `pins` { adres: '1' }: kółko z numerem w komórce, do opisu „tu kliknij”. `mini`: mały obrazek do słowniczka. */
+     `pins` { adres: '1' }: kółko z numerem w komórce, do opisu „tu kliknij”. */
   const colLetter = i => { let s = ''; i += 1; while (i > 0) { const r = (i - 1) % 26; s = String.fromCharCode(65 + r) + s; i = Math.floor((i - 1) / 26); } return s; };
   const colIndex = L => String(L).split('').reduce((n, c) => n * 26 + c.charCodeAt(0) - 64, 0);
   const looksNumeric = v => /^-?\d[\d\s]*([,.]\d+)?\s*(zł|%|dni|pkt)?$/.test(String(v).trim());
@@ -105,20 +105,16 @@
     const fx = s.fx ? `<div class="fx-bar"><span class="ref">${esc(s.fx.cell || '')}</span><span class="fx">fx</span><span class="formula">${fxText(s.fx.text, s.fx.refs)}</span></div>` : '';
     const cap = s.caption ? `<div class="sheet-cap">${md(s.caption)}</div>` : '';
     const tabs = s.tabs ? `<div class="sheet-tabs">${s.tabs.map((t, i) => `<span class="${i === (s.tab || 0) ? 'on' : ''}">${esc(t)}</span>`).join('')}</div>` : '';
-    return `<div class="sheet-wrap${s.mini ? ' mini' : ''}">${cap}${fx}<div class="sheet-scroll"><table class="sheet${s.cols ? ' cut' : ''}" aria-label="${esc(s.caption || 'Podgląd arkusza')}"><thead>${head}</thead><tbody>${body}</tbody></table></div>${tabs}</div>${s.note ? `<p class="sheet-note">${md(s.note)}</p>` : ''}`;
+    return `<div class="sheet-wrap">${cap}${fx}<div class="sheet-scroll"><table class="sheet${s.cols ? ' cut' : ''}" aria-label="${esc(s.caption || 'Podgląd arkusza')}"><thead>${head}</thead><tbody>${body}</tbody></table></div>${tabs}</div>${s.note ? `<p class="sheet-note">${md(s.note)}</p>` : ''}`;
   }
 
   /* ---------- Klocki misji ----------
      Pola `why` i `flow` misji to listy klocków. Napis to akapit. Obiekt to jeden z klocków niżej:
-     { steps: [...] }  kroki z polami text, copy, tip, sheet albo sheets (obrazki przed i po), what („Co się stało?”),
-                       more („Dlaczego tak?” do rozwinięcia: { q, a } albo sam tekst)
+     { steps: [...] }  kroki z polami text, copy, tip, sheet albo sheets (obrazki przed i po)
      { chat: [{ k: 'kratek' | 'ty', t }] }   rozmowa z Kratkiem, komórką-przewodnikiem
-     { quiz: { q, options, ok, why, kto, sheet } }   pytanie z odpowiedziami do kliknięcia
-     { glossary: [{ term, def, sheet | code }] }   nowe słowa z obrazkiem
+     { quiz: { q, options, ok, why, kto, sheet } }   zagadka z odpowiedziami do kliknięcia; kto: 'kratek' daje odpowiedź w dymku
      { ops: [{ code, t }] }   karty „co jeszcze umie formuła”
-     { stage, title, goal }   początek etapu;  { learned }  ramka „Teraz już wiesz”
-     { list: [...] }  lista numerowana;  { sheet } / { sheets }  podgląd arkusza;  { callout, kind }  ramka
-     { play }  mini-arkusz do zabawy na stronie (opis przy playHTML)
+     { sheet } / { sheets }  podgląd arkusza;  { callout, kind }  ramka
      `flow` to lista sekcji { title, blocks } i zastępuje sekcje „Zobacz, jak to wygląda” i „Teraz Ty”. */
   const KRATEK = '<svg class="kratek" viewBox="0 0 48 48" aria-hidden="true"><rect x="3" y="5" width="38" height="36" rx="7" class="kr-body"/><ellipse cx="16" cy="20" rx="3" ry="4" class="kr-eye"/><ellipse cx="28" cy="20" rx="3" ry="4" class="kr-eye"/><circle cx="17" cy="18.5" r="1" class="kr-shine"/><circle cx="29" cy="18.5" r="1" class="kr-shine"/><path d="M15 29 q7 6 14 0" class="kr-smile"/><rect x="36" y="36" width="10" height="10" rx="1.5" class="kr-handle"/></svg>';
   function chatHTML(list) {
@@ -134,105 +130,25 @@
       <div class="opts">${q.options.map((o, i) => `<button type="button" class="opt" data-opt="${i === q.ok ? 1 : 0}">${md(o)}</button>`).join('')}</div>
       <p class="q-nie hidden">${md(q.nie || 'Jeszcze nie. Spróbuj inną odpowiedź.')}</p><div class="q-why hidden">${why}</div></div>`;
   }
-  const glossHTML = items => `<div class="gloss">${items.map(g => `<div class="gl"><div class="gl-pic">${g.sheet ? sheetHTML(Object.assign({ mini: true }, g.sheet)) : g.code ? `<code class="big">${esc(g.code)}</code>` : ''}</div><div class="gl-txt"><strong>${esc(g.term)}</strong><p>${md(g.def)}</p></div></div>`).join('')}</div>`;
   const opsHTML = items => `<div class="ops">${items.map(o => `<div class="op"><code>${esc(o.code)}</code><p>${md(o.t)}</p></div>`).join('')}</div>`;
   function stepHTML(s, i, mid, st) {
     const k = P.kluczKroku(s), on = !!st[k], id = `st-${mid}-${i}`;
     const pics = s.sheets ? `<div class="sheet-pair">${s.sheets.map(sheetHTML).join('')}</div>` : s.sheet ? sheetHTML(s.sheet) : '';
-    const what = s.what ? `<div class="what"><span class="what-label">Co się stało?</span>${md(s.what)}</div>` : '';
-    const more = s.more ? `<details class="more"><summary>${md(s.more.q || 'Dlaczego tak?')}</summary>${paras([].concat(s.more.a || s.more))}</details>` : '';
-    return `<li class="step ${on ? 'done' : ''}"><input type="checkbox" id="${id}" data-step="${k}" data-m="${mid}" ${on ? 'checked' : ''} aria-label="Krok ${i + 1} zrobiony"><div class="step-body"><label for="${id}" class="step-text" style="font-weight:500;margin:0">${md(s.text)}</label>${s.copy ? copyBlock(s.copy, 'z kroku ' + (i + 1)) : ''}${s.tip ? `<div class="tip">${md(s.tip)}</div>` : ''}${pics}${what}${more}</div></li>`;
+    return `<li class="step ${on ? 'done' : ''}"><input type="checkbox" id="${id}" data-step="${k}" data-m="${mid}" ${on ? 'checked' : ''} aria-label="Krok ${i + 1} zrobiony"><div class="step-body"><label for="${id}" class="step-text" style="font-weight:500;margin:0">${md(s.text)}</label>${s.copy ? copyBlock(s.copy, 'z kroku ' + (i + 1)) : ''}${s.tip ? `<div class="tip">${md(s.tip)}</div>` : ''}${pics}</div></li>`;
   }
-  // ctx: { mid, st, n, key } – n liczy kroki przez wszystkie klocki misji, żeby pola wyboru miały różne id.
+  // ctx: { mid, st, n } – n liczy kroki przez wszystkie klocki misji, żeby pola wyboru miały różne id.
   function blocksHTML(list, ctx) {
     return (list || []).map(b => {
       if (typeof b === 'string') return `<p>${md(b)}</p>`;
       if (b.steps) return `<ol class="steps">${b.steps.map(s => stepHTML(s, ctx.n++, ctx.mid, ctx.st)).join('')}</ol>`;
       if (b.chat) return chatHTML(b.chat);
       if (b.quiz) return quizHTML(b.quiz);
-      if (b.glossary) return glossHTML(b.glossary);
       if (b.ops) return opsHTML(b.ops);
-      if (b.stage) return `<div class="stage"><span class="stage-no">${esc(b.stage)}</span><h3>${md(b.title || '')}</h3>${b.goal ? `<p class="muted">${md(b.goal)}</p>` : ''}</div>`;
-      if (b.learned) return `<div class="callout ok learned"><p><span class="real-label">Teraz już wiesz</span>${md(b.learned)}</p></div>`;
-      if (b.list) return `<ol class="tasks">${b.list.map(x => `<li>${md(x)}</li>`).join('')}</ol>`;
       if (b.sheets) return `<div class="sheet-pair">${b.sheets.map(sheetHTML).join('')}</div>`;
       if (b.sheet) return sheetHTML(b.sheet);
       if (b.callout) return `<div class="callout ${b.kind || ''}"><p>${md(b.callout)}</p></div>`;
-      if (b.play) return playHTML(ctx.key + ':' + (ctx.p = (ctx.p || 0) + 1), b.play);
       return '';
     }).join('');
-  }
-
-  /* ---------- Mini-arkusz do zabawy ----------
-     { cols: ['B', 'E', 'F', 'L'], heads: { B: 'Rzecz', … }, rows: [{ B, E, F }, …] (od wiersza 2),
-       edit: ['F'] (kolumny do zmieniania), wynik: 'L', licz(r) → liczba, formula(n) → '=E5-F5', refs(n) → ['E5', 'F5'],
-       zl: ['E', 'F', 'L'] (pokazywane jako złote), przeciagnij: true (formuła najpierw tylko w wierszu 2, reszta przyciskiem),
-       start: pierwszy komunikat, komunikat: { klik(kol, n, wypelniona), zmiana(n, wiersz, wynik, wypelniona), zjechala },
-       rozbierz: { tytul, czesci: [{ t: 'E2', ref: 'E2', kolor: 'r1', d: 'opis' }] } }
-     Stan żyje tylko do odświeżenia strony. */
-  const zabawy = {}, zabawySpec = {};
-  const zlote = x => (Math.round(x * 100) / 100).toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' zł';
-  const adres = a => { const r = /^([A-Z]+)(\d+)$/.exec(a || ''); return r ? { k: r[1], n: +r[2] } : null; };
-  function playStan(key, p) {
-    if (!zabawy[key]) {
-      const v = {};
-      p.rows.forEach((r, i) => Object.keys(r).forEach(c => { v[c + (i + 2)] = r[c]; }));
-      zabawy[key] = { v, raw: {}, doWiersza: p.przeciagnij ? 2 : p.rows.length + 1, sel: null, czesc: null, anim: null, msg: p.start || '' };
-    }
-    return zabawy[key];
-  }
-  function playWiersz(z, p, n) { const r = {}; p.cols.forEach(c => { if (c !== p.wynik) r[c] = z.v[c + n]; }); return r; }
-  const playWypelniona = (z, n) => n <= z.doWiersza;
-  function playHTML(key, p) {
-    zabawySpec[key] = p;
-    const z = playStan(key, p), last = p.rows.length + 1, hl = {};
-    const sel = adres(z.sel);
-    const cz = z.czesc != null && p.rozbierz ? p.rozbierz.czesci[z.czesc] : null;
-    // Wybrana część formuły świeci sama, bez reszty ramek.
-    if (cz) { if (cz.ref) hl[cz.ref] = (cz.kolor || 'r1') + ' pulse'; }
-    else if (sel && sel.k === p.wynik && playWypelniona(z, sel.n)) p.refs(sel.n).forEach((a, i) => { hl[a] = i ? 'r2' : 'r1'; });
-    let fx = '';
-    if (sel) {
-      if (sel.k === p.wynik) fx = playWypelniona(z, sel.n) ? fxText(p.formula(sel.n), Object.fromEntries(p.refs(sel.n).map((a, i) => [a, i ? 'r2' : 'r1']))) : '';
-      else fx = esc(String(z.raw[z.sel] != null ? z.raw[z.sel] : z.v[z.sel]).replace('.', ','));
-    }
-    const pokaz = (c, x) => x === '' || x == null ? '' : typeof x === 'number' ? (isNaN(x) ? 'błąd' : (p.zl || []).includes(c) ? zlote(x) : String(x).replace('.', ',')) : String(x);
-    const gapBefore = ci => ci > 0 && colIndex(p.cols[ci]) - colIndex(p.cols[ci - 1]) > 1;
-    const gTh = ci => gapBefore(ci) ? '<th class="gap" aria-hidden="true">⋯</th>' : '', gTd = ci => gapBefore(ci) ? '<td class="gap" aria-hidden="true"></td>' : '';
-    let body = `<tr><th class="rn">1</th>${p.cols.map((c, ci) => gTd(ci) + `<td class="head">${esc(p.heads[c] || '')}</td>`).join('')}</tr>`;
-    for (let n = 2; n <= last; n++) {
-      body += `<tr><th class="rn">${n}</th>${p.cols.map((c, ci) => {
-        const a = c + n, cls = [];
-        if (hl[a]) cls.push(hl[a]);
-        if (z.sel === a) cls.push('sel');
-        if ((p.edit || []).includes(c)) {
-          // Jak w Arkuszach: w zaznaczonej komórce surowa liczba do poprawiania, w pozostałych „15,00 zł”.
-          const val = z.sel === a ? (z.raw[a] != null ? z.raw[a] : String(z.v[a]).replace('.', ',')) : pokaz(c, z.v[a]);
-          return gTd(ci) + `<td class="${cls.concat(['ed', 'num']).join(' ')}"><input type="text" inputmode="decimal" size="8" data-play-in="${a}" value="${esc(val)}" aria-label="Komórka ${a}, ${esc(p.heads[c] || '')}"></td>`;
-        }
-        const x = c === p.wynik ? (playWypelniona(z, n) ? p.licz(playWiersz(z, p, n)) : '') : z.v[a];
-        if (typeof x === 'number') cls.push('num');
-        if (c === p.wynik && z.anim === n) cls.push('pop');
-        return gTd(ci) + `<td class="${cls.join(' ')}" data-play-cell="${a}" tabindex="0">${esc(pokaz(c, x))}</td>`;
-      }).join('')}</tr>`;
-    }
-    const pelna = z.doWiersza >= last;
-    const tools = p.przeciagnij ? `<div class="play-tools"><button class="btn small" type="button" data-play-fill>${pelna ? 'Cofnij przeciąganie' : `Przeciągnij uchwyt ${p.wynik}2 w dół`}</button><button class="btn ghost small" type="button" data-play-reset>Od nowa</button></div>` : '';
-    const roz = p.rozbierz ? `<div class="decode"><p class="small muted" style="margin:0 0 .4rem">${md(p.rozbierz.tytul || 'Rozbierz formułę na części. Kliknij każdą.')}</p><div class="decode-parts">${p.rozbierz.czesci.map((c, i) => `<button type="button" class="part ${c.kolor ? c.kolor + 't' : ''}${z.czesc === i ? ' on' : ''}" data-play-part="${i}">${esc(c.t)}</button>`).join('')}</div></div>` : '';
-    return `<div class="play" data-play="${esc(key)}"><div class="sheet-wrap"><div class="sheet-cap">Mini-arkusz do zabawy. Klikaj komórki, zmieniaj żółte.</div><div class="fx-bar"><span class="ref">${esc(z.sel || '')}</span><span class="fx">fx</span><span class="formula">${fx}</span></div><div class="sheet-scroll"><table class="sheet play-sheet"><thead><tr><th class="rn"></th>${p.cols.map((c, ci) => gTh(ci) + `<th>${c}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table></div></div>${tools}<div class="play-msg" aria-live="polite">${md(z.msg)}</div>${roz}</div>`;
-  }
-  // Przerysowuje jedną zabawę. Kursor w polu do wpisywania zostaje tam, gdzie był.
-  function playOdswiez(key) {
-    const el = main.querySelector(`[data-play="${CSS.escape(key)}"]`); if (!el) return;
-    const act = document.activeElement, inp = act && act.getAttribute && act.getAttribute('data-play-in'), pos = inp ? act.selectionStart : 0;
-    el.outerHTML = playHTML(key, zabawySpec[key]);
-    if (inp) { const nowy = main.querySelector(`[data-play="${CSS.escape(key)}"] [data-play-in="${inp}"]`); if (nowy) { nowy.focus(); nowy.setSelectionRange(pos, pos); } }
-  }
-  function playKlik(key, a) {
-    const p = zabawySpec[key], z = zabawy[key], ad = adres(a); if (!p || !ad) return;
-    z.sel = a; z.czesc = null; z.anim = null;
-    z.msg = p.komunikat && p.komunikat.klik ? p.komunikat.klik(ad.k, ad.n, playWypelniona(z, ad.n)) : '';
-    playOdswiez(key);
   }
 
   /* ---------- Sygnatura: arkusz, który wypełnia się komórka po komórce ---------- */
@@ -297,19 +213,9 @@
       ${list}`;
   }
 
-  /* Wersje do wyboru: window.ARKUSZE.wersje[id misji] = { a: {...}, b: {...} }. Wersja nadpisuje pola misji
-     i jest pod adresem #/misja/<id>/<wersja>. Pasek nad misją przełącza wersje. Tymczasowe, na czas wyboru. */
-  function wersjeHTML(base, W, v) {
-    const link = (key, label) => `<a class="${(key || null) === v ? 'on' : ''}" href="#/misja/${base.id}${key ? '/' + key : ''}">${esc(label)}</a>`;
-    const opis = v ? W[v].wersja.opis : 'Obecna wersja misji, żeby było z czym porównać.';
-    return `<div class="wersje"><span class="eyebrow">Wersje do wyboru</span><nav aria-label="Wersje misji">${link(null, 'Obecna')}${Object.keys(W).map(k => link(k, k.toUpperCase() + '. ' + W[k].wersja.nazwa)).join('')}</nav><p class="small muted">${md(opis)}</p></div>`;
-  }
-
-  function viewMission(id, ver) {
-    const base = byId(id);
-    if (!base) return `<div class="card"><h1>Nie ma takiej misji</h1><p><a href="#/">Wróć do listy misji</a>.</p></div>`;
-    const W = (A.wersje || {})[base.id] || null, v = W && ver && W[ver] ? ver : null;
-    const m = v ? Object.assign({}, base, W[v]) : base;
+  function viewMission(id) {
+    const m = byId(id);
+    if (!m) return `<div class="card"><h1>Nie ma takiej misji</h1><p><a href="#/">Wróć do listy misji</a>.</p></div>`;
     const done = isDone(m.id);
     const head = `<header class="mission-head">${badge(m.nr, done ? 'done' : 'next')}<div><span class="eyebrow">Misja ${m.nr}${chapterTitle(m) ? ' · ' + esc(chapterTitle(m)) : ''}</span><h1>${esc(m.title)}</h1><p class="muted" style="margin:0">${esc(m.subtitle)}</p><div class="meta-row"><span class="tag">około ${m.minutes} min</span><span class="tag hot">${esc(m.technique)}</span>${done ? `<span class="tag ok">zaliczona ${fmtDate(state.done[m.id])}</span>` : ''}</div></div></header>`;
     if (!isUnlocked(m.id)) {
@@ -321,7 +227,7 @@
     const sec = (title, inner, extra) => inner ? `<section class="section ${extra || ''}"><h2>${title}</h2>${inner}</section>` : '';
     // Ramka „Kto tego używa naprawdę”: jedno-dwa zdania o tym, kto w prawdziwej pracy robi to, czego uczy misja.
     const real = m.realWorld ? `<div class="callout real"><p><span class="real-label">Kto tego używa naprawdę</span>${md(m.realWorld)}</p></div>` : '';
-    const ctx = { mid: m.id, st, n: 0, key: m.id + ':' + (v || '') };
+    const ctx = { mid: m.id, st, n: 0 };
     const why = sec('Po co to', blocksHTML(m.why, ctx) + real);
     let example = '';
     if (m.example) {
@@ -348,7 +254,7 @@
       const kopia = justPrinted != null && P.czasNaKopie() ? '<p class="small" style="margin:0 auto 1rem">Od ostatniej kopii przybyło kilka misji. <a href="../#rodzina">Zrób kopię kodu zapisu</a>, zajmie dziesięć sekund.</p>' : '';
       finish = `<div class="card finish done">${justPrinted != null && String(justPrinted) === String(m.id) ? `<div class="stack-wrap">${gridSVG({ printing: m.id })}</div>` : ''}<h2>Misja ${m.nr} zaliczona</h2><p class="muted">Komórka wypełniona. ${after ? 'Następna czeka, ale nie musi być dziś.' : 'To była ostatnia komórka. Arkusz gotowy.'}</p>${kopia}<div class="btn-row" style="justify-content:center">${after ? `<a class="btn primary" href="#/misja/${after.id}">Misja ${after.nr}: ${esc(after.title)}</a>` : ''}<a class="btn ghost" href="#/">Lista misji</a><button class="btn ghost small" type="button" data-act="unfinish" data-m="${m.id}">Cofnij zaliczenie</button></div></div>`;
     }
-    return head + (W ? wersjeHTML(base, W, v) : '') + why + (m.flow ? '' : example) + now + check + variants + solo + disc + parent + finish;
+    return head + why + (m.flow ? '' : example) + now + check + variants + solo + disc + parent + finish;
   }
 
   function viewNiezbednik() {
@@ -402,28 +308,6 @@
       if (dobra) { q.querySelector('.q-why').classList.remove('hidden'); q.querySelectorAll('.opt').forEach(b => { b.disabled = true; }); }
       return;
     }
-    const pl = e.target.closest('[data-play]');
-    if (pl) {
-      const key = pl.getAttribute('data-play'), p = zabawySpec[key], z = zabawy[key];
-      const cell = e.target.closest('[data-play-cell]'); if (cell) { playKlik(key, cell.getAttribute('data-play-cell')); return; }
-      const part = e.target.closest('[data-play-part]');
-      if (part) { const i = +part.getAttribute('data-play-part'); z.czesc = i; z.sel = p.wynik + '2'; z.anim = null; z.msg = p.rozbierz.czesci[i].d; playOdswiez(key); return; }
-      if (e.target.closest('[data-play-reset]')) { delete zabawy[key]; playOdswiez(key); return; }
-      if (e.target.closest('[data-play-fill]')) {
-        const last = p.rows.length + 1;
-        if (z.doWiersza >= last) { z.doWiersza = 2; z.sel = p.wynik + '2'; z.anim = null; z.msg = p.start || ''; playOdswiez(key); return; }
-        // Formuła zjeżdża wiersz po wierszu, a pasek fx pokazuje, jak zmienia się numer wiersza.
-        clearInterval(z.timer);
-        z.timer = setInterval(() => {
-          if (!main.querySelector(`[data-play="${CSS.escape(key)}"]`)) { clearInterval(z.timer); return; }
-          z.doWiersza++; z.sel = p.wynik + z.doWiersza; z.anim = z.doWiersza; z.czesc = null;
-          if (z.doWiersza >= last) { clearInterval(z.timer); z.msg = (p.komunikat && p.komunikat.zjechala) || ''; }
-          playOdswiez(key);
-        }, 450);
-        return;
-      }
-      return;
-    }
     const cp = e.target.closest('[data-copy]');
     if (cp) { copyText(cp.getAttribute('data-copy'), cp); return; }
     const sh = e.target.closest('[data-share]');
@@ -468,24 +352,7 @@
     if (e.target.matches('[data-act="unlock-all"]')) {
       if (podglad()) { e.target.checked = true; toast('W trybie podglądu wszystkie misje i tak są otwarte.'); return; } state.unlockAll = e.target.checked; save(); toast(state.unlockAll ? 'Wszystkie misje odblokowane.' : 'Misje znów idą po kolei.'); }
   });
-  main.addEventListener('input', e => {
-    const inp = e.target.closest('[data-play-in]'); if (!inp) return;
-    const key = inp.closest('[data-play]').getAttribute('data-play'), p = zabawySpec[key], z = zabawy[key];
-    const a = inp.getAttribute('data-play-in'), ad = adres(a), t = inp.value.trim();
-    z.raw[a] = inp.value; z.v[a] = t === '' ? 0 : Number(t.replace(/\s/g, '').replace(',', '.'));
-    z.sel = a; z.czesc = null; z.anim = null;
-    const w = playWiersz(z, p, ad.n), ok = playWypelniona(z, ad.n);
-    z.msg = p.komunikat && p.komunikat.zmiana ? p.komunikat.zmiana(ad.n, w, ok ? p.licz(w) : null, ok) : '';
-    playOdswiez(key);
-  });
-  main.addEventListener('focusin', e => {
-    const inp = e.target.closest('[data-play-in]'); if (!inp) return;
-    const key = inp.closest('[data-play]').getAttribute('data-play'), z = zabawy[key];
-    if (z && z.sel !== inp.getAttribute('data-play-in')) playKlik(key, inp.getAttribute('data-play-in'));
-  });
   main.addEventListener('keydown', e => {
-    const cell = e.target.closest && e.target.closest('[data-play-cell]');
-    if (cell && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); playKlik(cell.closest('[data-play]').getAttribute('data-play'), cell.getAttribute('data-play-cell')); return; }
     if (e.key === 'Enter' && e.target.id === 'name-in') { e.preventDefault(); $('[data-act="save-name"]').click(); }
   });
 
@@ -497,7 +364,7 @@
     // Stary link z numerem misji (#/misja/3): podmieniamy na stałą nazwę.
     if (view === 'misja' && byId(parts[1]) && parts[1] !== byId(parts[1]).id) { parts[1] = byId(parts[1]).id; history.replaceState(null, '', '#/misja/' + parts[1]); }
     let html, navKey = view;
-    if (view === 'misja') { html = viewMission(parts[1], parts[2]); navKey = 'home'; }
+    if (view === 'misja') { html = viewMission(parts[1]); navKey = 'home'; }
     else if (view === 'niezbednik') html = viewNiezbednik();
     else if (view === 'rodzic') html = viewRodzic();
     else if (view === 'ustawienia') html = viewUstawienia();

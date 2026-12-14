@@ -173,7 +173,7 @@
         if (z.nastepna) linie.push('  Następna: misja ' + z.nastepna.nr + ' „' + z.nastepna.title + '”.');
         else linie.push('  Wszystkie misje zaliczone.');
       }
-      (z.s.journal || []).forEach(function (e) {
+      if (k.dziennik !== false) (z.s.journal || []).forEach(function (e) {
         var m = e.m != null ? S.po[e.m] : null;
         wpisy.push({ d: e.d, t: e.t, gdzie: k.nazwa.replace(/^Akademia /, '') + (m ? ', misja ' + m.nr : '') });
       });

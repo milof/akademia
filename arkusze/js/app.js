@@ -61,17 +61,32 @@
     return `<div class="copybox">${caption ? `<span class="copy-label">${md(caption)}</span>` : ''}<button class="btn small copy" type="button" data-copy="${escAttr(text)}" aria-label="Kopiuj ${esc(label || 'tekst')}">Kopiuj</button><span class="copy-text">${esc(text)}</span></div>`;
   }
 
-  /* ---------- Podgląd arkusza: mała tabelka jak w Arkuszach Google ---------- */
+  /* ---------- Podgląd arkusza: mała tabelka jak w Arkuszach Google ----------
+     Pola: rows, head (pierwszy wiersz to nagłówek), marks { adres: klasa }, sel, editing, fx { cell, text, refs },
+     caption, note, tabs/tab. Wycinek arkusza: `cols` (litery kolumn, np. ['B', 'E', 'F', 'L']) i `rowNums`
+     (numery wierszy, np. [1, 12, 13]); przeskok w literach albo numerach rysuje wąską przerwę „⋯”.
+     `pins` { adres: '1' }: kółko z numerem w komórce, do opisu „tu kliknij”. */
   const colLetter = i => { let s = ''; i += 1; while (i > 0) { const r = (i - 1) % 26; s = String.fromCharCode(65 + r) + s; i = Math.floor((i - 1) / 26); } return s; };
+  const colIndex = L => String(L).split('').reduce((n, c) => n * 26 + c.charCodeAt(0) - 64, 0);
   const looksNumeric = v => /^-?\d[\d\s]*([,.]\d+)?\s*(zł|%|dni|pkt)?$/.test(String(v).trim());
+  // Formuła w pasku fx z kolorowymi adresami, jak w Arkuszach w trakcie pisania: { E2: 'r1', F2: 'r2' }.
+  function fxText(text, refs) {
+    let t = esc(text);
+    Object.keys(refs || {}).forEach(a => { t = t.replace(new RegExp('\\b' + a + '\\b', 'g'), `<span class="${refs[a]}t">${a}</span>`); });
+    return t;
+  }
   function sheetHTML(s) {
     const rows = s.rows || [];
     const ncol = Math.max.apply(null, rows.map(r => r.length).concat([1]));
-    const marks = s.marks || {};
-    const head = `<tr><th class="rn"></th>${Array.from({ length: ncol }, (_, i) => `<th>${colLetter(i)}</th>`).join('')}</tr>`;
+    const cols = s.cols || Array.from({ length: ncol }, (_, i) => colLetter(i));
+    const rnums = s.rowNums || rows.map((_, i) => i + 1);
+    const marks = s.marks || {}, pins = s.pins || {};
+    const gapBefore = ci => !!s.cols && ci > 0 && colIndex(cols[ci]) - colIndex(cols[ci - 1]) > 1;
+    const head = `<tr><th class="rn"></th>${cols.map((c, ci) => (gapBefore(ci) ? '<th class="gap" aria-hidden="true">⋯</th>' : '') + `<th>${c}</th>`).join('')}</tr>`;
     const body = rows.map((r, ri) => {
-      const cells = Array.from({ length: ncol }, (_, ci) => {
-        const addr = colLetter(ci) + (ri + 1);
+      const rn = rnums[ri];
+      const cells = cols.map((c, ci) => {
+        const addr = c + rn;
         let v = r[ci] == null ? '' : String(r[ci]);
         const cls = [];
         if (s.head && ri === 0) cls.push('head');
@@ -80,14 +95,60 @@
         if (s.editing === addr && s.fx) { v = s.fx.text; cls.push('fm'); }
         else if (v === '☑' || v === '☐') cls.push('chk');
         else if (!(s.head && ri === 0) && looksNumeric(v)) cls.push('num');
-        return `<td class="${cls.join(' ')}">${md(v)}</td>`;
+        const pin = pins[addr] ? `<span class="pin">${esc(pins[addr])}</span>` : '';
+        const inner = s.editing === addr && s.fx ? fxText(v, s.fx.refs) : md(v);
+        return (gapBefore(ci) ? '<td class="gap" aria-hidden="true"></td>' : '') + `<td class="${cls.join(' ')}">${pin}${inner}</td>`;
       }).join('');
-      return `<tr><th class="rn">${ri + 1}</th>${cells}</tr>`;
+      const gap = ri > 0 && rn - rnums[ri - 1] > 1 ? `<tr class="gaprow" aria-hidden="true"><th class="rn">⋮</th><td colspan="${cols.length + cols.filter((_, ci) => gapBefore(ci)).length}"></td></tr>` : '';
+      return `${gap}<tr><th class="rn">${rn}</th>${cells}</tr>`;
     }).join('');
-    const fx = s.fx ? `<div class="fx-bar"><span class="ref">${esc(s.fx.cell || '')}</span><span class="fx">fx</span><span class="formula">${esc(s.fx.text)}</span></div>` : '';
+    const fx = s.fx ? `<div class="fx-bar"><span class="ref">${esc(s.fx.cell || '')}</span><span class="fx">fx</span><span class="formula">${fxText(s.fx.text, s.fx.refs)}</span></div>` : '';
     const cap = s.caption ? `<div class="sheet-cap">${md(s.caption)}</div>` : '';
     const tabs = s.tabs ? `<div class="sheet-tabs">${s.tabs.map((t, i) => `<span class="${i === (s.tab || 0) ? 'on' : ''}">${esc(t)}</span>`).join('')}</div>` : '';
-    return `<div class="sheet-wrap">${cap}${fx}<div class="sheet-scroll"><table class="sheet" aria-label="${esc(s.caption || 'Podgląd arkusza')}"><thead>${head}</thead><tbody>${body}</tbody></table></div>${tabs}</div>${s.note ? `<p class="sheet-note">${md(s.note)}</p>` : ''}`;
+    return `<div class="sheet-wrap">${cap}${fx}<div class="sheet-scroll"><table class="sheet${s.cols ? ' cut' : ''}" aria-label="${esc(s.caption || 'Podgląd arkusza')}"><thead>${head}</thead><tbody>${body}</tbody></table></div>${tabs}</div>${s.note ? `<p class="sheet-note">${md(s.note)}</p>` : ''}`;
+  }
+
+  /* ---------- Klocki misji ----------
+     Pola `why` i `flow` misji to listy klocków. Napis to akapit. Obiekt to jeden z klocków niżej:
+     { steps: [...] }  kroki z polami text, copy, tip, sheet albo sheets (obrazki przed i po)
+     { chat: [{ k: 'kratek' | 'ty', t }] }   rozmowa z Kratkiem, komórką-przewodnikiem
+     { quiz: { q, options, ok, why, kto, sheet } }   zagadka z odpowiedziami do kliknięcia; kto: 'kratek' daje odpowiedź w dymku
+     { ops: [{ code, t }] }   karty „co jeszcze umie formuła”
+     { sheet } / { sheets }  podgląd arkusza;  { callout, kind }  ramka
+     `flow` to lista sekcji { title, blocks } i zastępuje sekcje „Zobacz, jak to wygląda” i „Teraz Ty”. */
+  const KRATEK = '<svg class="kratek" viewBox="0 0 48 48" aria-hidden="true"><rect x="3" y="5" width="38" height="36" rx="7" class="kr-body"/><ellipse cx="16" cy="20" rx="3" ry="4" class="kr-eye"/><ellipse cx="28" cy="20" rx="3" ry="4" class="kr-eye"/><circle cx="17" cy="18.5" r="1" class="kr-shine"/><circle cx="29" cy="18.5" r="1" class="kr-shine"/><path d="M15 29 q7 6 14 0" class="kr-smile"/><rect x="36" y="36" width="10" height="10" rx="1.5" class="kr-handle"/></svg>';
+  function chatHTML(list) {
+    let prev = null;
+    return `<div class="chat">${list.map(b => {
+      const who = b.k === 'ty' ? 'ty' : 'kratek', first = who !== prev; prev = who;
+      return `<div class="bubble ${who === 'ty' ? 'ty' : 'kr'}${first ? ' first' : ''}">${who === 'kratek' ? `<span class="ava">${first ? KRATEK : ''}</span>` : ''}<div class="b">${first ? `<span class="who">${who === 'ty' ? 'Ty' : 'Kratek'}</span>` : ''}${md(b.t)}</div></div>`;
+    }).join('')}</div>`;
+  }
+  function quizHTML(q) {
+    const why = q.kto === 'kratek' ? chatHTML([{ k: 'kratek', t: q.why }]) : `<div class="callout ok"><p>${md(q.why)}</p></div>`;
+    return `<div class="quiz" data-quiz><span class="eyebrow">${esc(q.label || 'Zagadka')}</span><p class="q">${md(q.q)}</p>${q.sheet ? sheetHTML(q.sheet) : ''}
+      <div class="opts">${q.options.map((o, i) => `<button type="button" class="opt" data-opt="${i === q.ok ? 1 : 0}">${md(o)}</button>`).join('')}</div>
+      <p class="q-nie hidden">${md(q.nie || 'Jeszcze nie. Spróbuj inną odpowiedź.')}</p><div class="q-why hidden">${why}</div></div>`;
+  }
+  const opsHTML = items => `<div class="ops">${items.map(o => `<div class="op"><code>${esc(o.code)}</code><p>${md(o.t)}</p></div>`).join('')}</div>`;
+  function stepHTML(s, i, mid, st) {
+    const k = P.kluczKroku(s), on = !!st[k], id = `st-${mid}-${i}`;
+    const pics = s.sheets ? `<div class="sheet-pair">${s.sheets.map(sheetHTML).join('')}</div>` : s.sheet ? sheetHTML(s.sheet) : '';
+    return `<li class="step ${on ? 'done' : ''}"><input type="checkbox" id="${id}" data-step="${k}" data-m="${mid}" ${on ? 'checked' : ''} aria-label="Krok ${i + 1} zrobiony"><div class="step-body"><label for="${id}" class="step-text" style="font-weight:500;margin:0">${md(s.text)}</label>${s.copy ? copyBlock(s.copy, 'z kroku ' + (i + 1)) : ''}${s.tip ? `<div class="tip">${md(s.tip)}</div>` : ''}${pics}</div></li>`;
+  }
+  // ctx: { mid, st, n } – n liczy kroki przez wszystkie klocki misji, żeby pola wyboru miały różne id.
+  function blocksHTML(list, ctx) {
+    return (list || []).map(b => {
+      if (typeof b === 'string') return `<p>${md(b)}</p>`;
+      if (b.steps) return `<ol class="steps">${b.steps.map(s => stepHTML(s, ctx.n++, ctx.mid, ctx.st)).join('')}</ol>`;
+      if (b.chat) return chatHTML(b.chat);
+      if (b.quiz) return quizHTML(b.quiz);
+      if (b.ops) return opsHTML(b.ops);
+      if (b.sheets) return `<div class="sheet-pair">${b.sheets.map(sheetHTML).join('')}</div>`;
+      if (b.sheet) return sheetHTML(b.sheet);
+      if (b.callout) return `<div class="callout ${b.kind || ''}"><p>${md(b.callout)}</p></div>`;
+      return '';
+    }).join('');
   }
 
   /* ---------- Sygnatura: arkusz, który wypełnia się komórka po komórce ---------- */
@@ -131,8 +192,8 @@
     let lead, cta;
     if (dn === 0) { lead = `Przed Tobą ${ms.length} misji. Każda uczy jednej rzeczy w Arkuszach Google i wypełnia jedną komórkę. Zaczynamy od rozruchu.`; }
     else if (next) { lead = `Masz wypełnione ${dn} z ${ms.length} komórek. Następna misja: <strong>${esc(next.title)}</strong>.`; }
-    else { lead = `Wszystkie ${ms.length} komórek wypełnionych. Arkusz gotowy. Niezbędnik i Dziennik zostają z Tobą.`; }
-    cta = next ? `<a class="btn primary" href="#/misja/${next.id}">${dn === 0 ? 'Zacznij misję ' + next.nr : 'Następna misja ' + next.nr}</a>` : `<a class="btn primary" href="#/dziennik">Otwórz Dziennik</a>`;
+    else { lead = `Wszystkie ${ms.length} komórek wypełnionych. Arkusz gotowy. Niezbędnik zostaje z Tobą.`; }
+    cta = next ? `<a class="btn primary" href="#/misja/${next.id}">${dn === 0 ? 'Zacznij misję ' + next.nr : 'Następna misja ' + next.nr}</a>` : `<a class="btn primary" href="#/niezbednik">Otwórz Niezbędnik</a>`;
     const nameCard = name() ? '' : `<div class="card" style="margin-bottom:1.5rem"><label for="name-in">Jak mam do Ciebie mówić?</label><div class="btn-row" style="margin-top:0"><input id="name-in" type="text" maxlength="30" placeholder="Twoje imię albo ksywka" style="max-width:280px"><button class="btn" type="button" data-act="save-name">Zapisz</button></div><p class="small muted" style="margin-top:.6rem">Imię zostaje tylko w tej przeglądarce. Nikomu go nie wysyłamy.</p></div>`;
     const row = m => {
       const done = isDone(m.id), unlocked = isUnlocked(m.id), isNext = String(m.id) === String(nid);
@@ -166,26 +227,24 @@
     const sec = (title, inner, extra) => inner ? `<section class="section ${extra || ''}"><h2>${title}</h2>${inner}</section>` : '';
     // Ramka „Kto tego używa naprawdę”: jedno-dwa zdania o tym, kto w prawdziwej pracy robi to, czego uczy misja.
     const real = m.realWorld ? `<div class="callout real"><p><span class="real-label">Kto tego używa naprawdę</span>${md(m.realWorld)}</p></div>` : '';
-    const why = sec('Po co to', paras(m.why) + real);
+    const ctx = { mid: m.id, st, n: 0 };
+    const why = sec('Po co to', blocksHTML(m.why, ctx) + real);
     let example = '';
     if (m.example) {
       const sheets = (m.example.sheets || []).map(sheetHTML).join('');
       example = sec('Zobacz, jak to wygląda', `${paras(m.example.intro ? [m.example.intro] : [])}${sheets}${paras(m.example.note ? [m.example.note] : [])}`);
     }
-    const steps = (m.steps || []).map((s, i) => {
-      const k = P.kluczKroku(s); const on = !!st[k];
-      return `<li class="step ${on ? 'done' : ''}"><input type="checkbox" id="st-${m.id}-${i}" data-step="${k}" data-m="${m.id}" ${on ? 'checked' : ''} aria-label="Krok ${i + 1} zrobiony"><div class="step-body"><label for="st-${m.id}-${i}" class="step-text" style="font-weight:500;margin:0">${md(s.text)}</label>${s.copy ? copyBlock(s.copy, 'z kroku ' + (i + 1)) : ''}${s.sheet ? sheetHTML(s.sheet) : ''}${s.tip ? `<div class="tip">${md(s.tip)}</div>` : ''}</div></li>`;
-    }).join('');
-    const now = sec('Teraz Ty', steps ? `<p class="muted small">Odhaczaj kroki, gdy je zrobisz. Przycisk <strong>Kopiuj</strong> wkłada formułę do schowka. Potem klikasz komórkę w Arkuszu i wciskasz <kbd>Ctrl</kbd> + <kbd>V</kbd>.</p><ol class="steps">${steps}</ol>` : '');
+    const steps = m.flow ? '' : blocksHTML([{ steps: m.steps || [] }], ctx);
+    const now = m.flow ? m.flow.map(f => sec(esc(f.title), blocksHTML(f.blocks, ctx), f.cls)).join('')
+      : sec('Teraz Ty', (m.steps || []).length ? `<p class="muted small">Odhaczaj kroki, gdy je zrobisz. Przycisk <strong>Kopiuj</strong> wkłada formułę do schowka. Potem klikasz komórkę w Arkuszu i wciskasz <kbd>Ctrl</kbd> + <kbd>V</kbd>.</p>${steps}` : '');
     const check = sec('Po czym poznasz, że wyszło', m.check ? `<ul class="checks">${m.check.map(c => `<li>${md(c)}</li>`).join('')}</ul>` : '');
     const variants = sec('Spróbuj też', m.variants ? `<p class="muted small">Małe zmiany tej samej sztuczki. Jedna naraz, patrz, co się zmienia.</p>${m.variants.map(v => typeof v === 'string' ? copyBlock(v, 'wariant') : `<div class="variant">${v.text ? `<p>${md(v.text)}</p>` : ''}${v.copy ? copyBlock(v.copy, 'wariant') : ''}</div>`).join('')}` : '');
-    const solo = sec('Teraz bez ściągi', m.solo ? `${paras([m.solo.text])}${m.solo.hints ? `<details><summary>Podpowiedzi, gdyby się zacięło</summary><ul>${m.solo.hints.map(h => `<li>${md(h)}</li>`).join('')}</ul></details>` : ''}` : '');
+    const solo = sec('Teraz bez ściągi', m.solo ? `${m.solo.kto === 'kratek' ? chatHTML([{ k: 'kratek', t: m.solo.text }]) : paras([m.solo.text])}${m.solo.hints ? `<details><summary>Podpowiedzi, gdyby się zacięło</summary><ul>${m.solo.hints.map(h => `<li>${md(h)}</li>`).join('')}</ul></details>` : ''}` : '');
     let disc = '';
     if (m.discovery) {
       const d = typeof m.discovery === 'string' ? { text: m.discovery } : m.discovery;
       disc = sec('Odkrycie', `<p>Na koniec każdej misji jedna rzecz, która otwiera nowe drzwi.</p><p>${md(d.text)}</p>${d.copy ? copyBlock(d.copy, 'odkrycia') : ''}`);
     }
-    const journal = sec('Do Dziennika', `<p>${md(m.journalPrompt || 'Jedno zdanie: co dziś wyszło albo co Cię zaskoczyło?')}</p><textarea id="j-in" placeholder="Jedno zdanie wystarczy."></textarea><div class="btn-row"><button class="btn" type="button" data-act="journal-add" data-m="${m.id}">Zapisz w Dzienniku</button><a class="small" href="#/dziennik">Zobacz Dziennik</a></div>`);
     const parent = m.parent ? `<div class="callout"><p><strong>Pokaż rodzicowi.</strong> ${md(m.parent)}</p></div>` : '';
     let finish;
     if (!done) {
@@ -195,7 +254,7 @@
       const kopia = justPrinted != null && P.czasNaKopie() ? '<p class="small" style="margin:0 auto 1rem">Od ostatniej kopii przybyło kilka misji. <a href="../#rodzina">Zrób kopię kodu zapisu</a>, zajmie dziesięć sekund.</p>' : '';
       finish = `<div class="card finish done">${justPrinted != null && String(justPrinted) === String(m.id) ? `<div class="stack-wrap">${gridSVG({ printing: m.id })}</div>` : ''}<h2>Misja ${m.nr} zaliczona</h2><p class="muted">Komórka wypełniona. ${after ? 'Następna czeka, ale nie musi być dziś.' : 'To była ostatnia komórka. Arkusz gotowy.'}</p>${kopia}<div class="btn-row" style="justify-content:center">${after ? `<a class="btn primary" href="#/misja/${after.id}">Misja ${after.nr}: ${esc(after.title)}</a>` : ''}<a class="btn ghost" href="#/">Lista misji</a><button class="btn ghost small" type="button" data-act="unfinish" data-m="${m.id}">Cofnij zaliczenie</button></div></div>`;
     }
-    return head + why + example + now + check + variants + solo + disc + parent + journal + finish;
+    return head + why + (m.flow ? '' : example) + now + check + variants + solo + disc + parent + finish;
   }
 
   function viewNiezbednik() {
@@ -207,16 +266,6 @@
       return `<article class="tcard"><span class="eyebrow">Misja ${nr}</span><h2>${esc(c.title)}</h2><p class="when">${md(c.when)}</p>${c.copy ? copyBlock(c.copy, c.title) : ''}${c.more ? `<p class="small muted" style="margin:0">${md(c.more)}</p>` : ''}<button class="btn ghost small share" type="button" data-share="${esc(c.id)}">Udostępnij kartę</button></article>`;
     }).join('');
     return `<h1>Niezbędnik</h1><p class="lead muted" style="max-width:60ch">Wszystkie formuły i ścieżki w menu z misji w jednym miejscu. Wracaj tu, gdy nie pamiętasz, jak coś zrobić. Karty odblokowują się razem z misjami.</p><div class="btn-row" style="margin-bottom:1.5rem"><button class="btn ghost small" type="button" onclick="window.print()">Drukuj ściągę</button></div><div class="cards">${cards}</div>`;
-  }
-
-  function viewDziennik() {
-    const list = state.journal.slice().sort((a, b) => b.d - a.d);
-    const entries = list.length ? `<ul class="entries">${list.map(e => `<li class="entry"><div><span class="when">${fmtDate(e.d)}${e.m != null && byId(e.m) ? ` · misja ${byId(e.m).nr}` : ''}</span><div>${md(e.t)}</div></div><button class="del" type="button" data-act="journal-del" data-id="${e.d}" aria-label="Usuń wpis">usuń</button></li>`).join('')}</ul>`
-      : `<div class="callout plain"><p>Pusto. Pierwszy wpis dodasz na końcu misji 0. Dziennik to Twoja własna lista tego, co już umiesz w Arkuszach, i pomysłów na następny arkusz.</p></div>`;
-    const txt = list.map(e => `${fmtDate(e.d)}${e.m != null && byId(e.m) ? ' (misja ' + byId(e.m).nr + ')' : ''}: ${e.t}`).join('\n');
-    return `<h1>Dziennik odkryć</h1><p class="lead muted" style="max-width:60ch">Jedno zdanie po każdej misji. Po kilku tygodniach zobaczysz, jak dużo już umiesz i co jeszcze chcesz sprawdzić.</p>
-      <div class="card"><label for="j-in">Nowy wpis</label><textarea id="j-in" placeholder="Co dziś zrobiłeś w Arkuszu? Co Cię zaskoczyło? Co chcesz spróbować?"></textarea><div class="btn-row"><button class="btn" type="button" data-act="journal-add">Zapisz</button><a class="btn ghost small" href="../#raport">Raport dla taty</a>${list.length ? `<button class="btn ghost small" type="button" data-copy="${escAttr(txt)}">Kopiuj cały dziennik</button>` : ''}</div></div>
-      ${entries}`;
   }
 
   function viewRodzic() {
@@ -235,7 +284,7 @@
       <section class="section"><div class="card"><div class="field"><label for="name-in">Imię albo ksywka</label><input id="name-in" type="text" maxlength="30" value="${esc(name())}" placeholder="Jak mam do Ciebie mówić?"></div><button class="btn" type="button" data-act="save-name">Zapisz imię</button><p class="small muted" style="margin:.8rem 0 0">Imię jest wspólne dla wszystkich kursów Akademii.</p></div></section>
       <section class="section"><h2>Kopia postępu</h2><p class="muted">Postęp żyje w tej przeglądarce. Kod zapisu przenosi go na inny komputer albo odzyskuje po wyczyszczeniu przeglądarki. Jeden kod obejmuje wszystkie kursy i wszystkich domowników.</p><div class="card"><a class="btn small" href="../#rodzina">Kod zapisu i domownicy</a></div></section>
       <section class="section"><h2>Hasło</h2><div class="card"><p class="muted">Ta przeglądarka pamięta, że hasło zostało już wpisane. Zablokuj, jeśli chcesz, żeby strona zapytała o nie przy następnym otwarciu. Blokada dotyczy obu kursów i strony startowej.</p><button class="btn ghost small" type="button" data-act="lock">Zablokuj stronę</button></div></section>
-      <section class="section"><h2>Od nowa</h2><div class="card"><p class="muted">Kasuje zaliczone misje, kroki i Dziennik tego kursu${name() ? ` dla: ${esc(name())}` : ''}. Inne kursy i inni domownicy zostają.</p><button class="btn ghost small" type="button" data-act="reset">Wyzeruj postęp</button></div></section>`;
+      <section class="section"><h2>Od nowa</h2><div class="card"><p class="muted">Kasuje zaliczone misje i odhaczone kroki tego kursu${name() ? ` dla: ${esc(name())}` : ''}. Inne kursy i inni domownicy zostają.</p><button class="btn ghost small" type="button" data-act="reset">Wyzeruj postęp</button></div></section>`;
   }
 
   /* ---------- Kopiowanie ---------- */
@@ -251,6 +300,14 @@
 
   /* ---------- Zdarzenia ---------- */
   main.addEventListener('click', e => {
+    const opt = e.target.closest('[data-opt]');
+    if (opt) {
+      const q = opt.closest('[data-quiz]'), dobra = opt.getAttribute('data-opt') === '1';
+      opt.classList.add(dobra ? 'right' : 'wrong');
+      q.querySelector('.q-nie').classList.toggle('hidden', dobra);
+      if (dobra) { q.querySelector('.q-why').classList.remove('hidden'); q.querySelectorAll('.opt').forEach(b => { b.disabled = true; }); }
+      return;
+    }
     const cp = e.target.closest('[data-copy]');
     if (cp) { copyText(cp.getAttribute('data-copy'), cp); return; }
     const sh = e.target.closest('[data-share]');
@@ -268,14 +325,6 @@
     }
     if (act === 'unfinish') {
       const id = b.getAttribute('data-m'); delete state.done[id]; justPrinted = null; save(); toast('Cofnięte. Misja znów jest otwarta.'); render(); return;
-    }
-    if (act === 'journal-add') {
-      const ta = $('#j-in'); const t = (ta.value || '').trim(); if (!t) { toast('Napisz choć jedno zdanie.'); ta.focus(); return; }
-      const mid = b.getAttribute('data-m'); state.journal.push({ d: Date.now(), m: mid != null ? mid : null, t: t.slice(0, 600) }); save(); ta.value = ''; toast('Zapisane w Dzienniku.');
-      if (location.hash.indexOf('dziennik') > -1) render(); return;
-    }
-    if (act === 'journal-del') {
-      const id = Number(b.getAttribute('data-id')); state.journal = state.journal.filter(x => x.d !== id); save(); render(); return;
     }
     if (act === 'pw-line') {
       const v = ($('#pw-new').value || '').trim();
@@ -303,7 +352,9 @@
     if (e.target.matches('[data-act="unlock-all"]')) {
       if (podglad()) { e.target.checked = true; toast('W trybie podglądu wszystkie misje i tak są otwarte.'); return; } state.unlockAll = e.target.checked; save(); toast(state.unlockAll ? 'Wszystkie misje odblokowane.' : 'Misje znów idą po kolei.'); }
   });
-  main.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'name-in') { e.preventDefault(); $('[data-act="save-name"]').click(); } });
+  main.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && e.target.id === 'name-in') { e.preventDefault(); $('[data-act="save-name"]').click(); }
+  });
 
   /* ---------- Router ---------- */
   function render() {
@@ -315,7 +366,6 @@
     let html, navKey = view;
     if (view === 'misja') { html = viewMission(parts[1]); navKey = 'home'; }
     else if (view === 'niezbednik') html = viewNiezbednik();
-    else if (view === 'dziennik') html = viewDziennik();
     else if (view === 'rodzic') html = viewRodzic();
     else if (view === 'ustawienia') html = viewUstawienia();
     else { html = viewHome(); navKey = 'home'; }

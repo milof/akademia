@@ -10,6 +10,7 @@
               Kurs i strona startowa ładują je stąd, więc nowy plik dopisuje się tylko tutaj.
    v1, kodV1 – tylko dla kursów sprzed stałych nazw misji: stare zapisy trzymały misje po numerach,
               v1[n] to nazwa misji, która miała numer n. Nie zmieniaj. Nowy kurs ich nie potrzebuje.
+   dziennik – false, gdy kurs nie ma Dziennika: raport dla taty pomija wtedy stare wpisy tego kursu
    kolor    – kolor zaliczonej misji na pasku
    kolorNast– kolor misji, która jest następna w kolejce
    ikona    – ikona aplikacji, kwadrat 88 × 88 (id gradientów muszą być unikalne) */
@@ -51,6 +52,7 @@ window.KURSY = [
     v1: ['rozruch', 'tabela', 'przeciagnij', 'pierwsza-formula', 'suma', 'pinezka', 'sortuj', 'wykres',
       'kolory', 'jezeli', 'daty', 'karty', 'przestawna', 'twoj-arkusz-1', 'twoj-arkusz-2'],
     kodV1: 'ARK1.',
+    dziennik: false,
     kolor: '#34A853',
     kolorNast: '#B7E1C2',
     ikona:

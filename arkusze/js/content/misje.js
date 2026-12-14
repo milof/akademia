@@ -114,6 +114,32 @@ window.ARKUSZE.missions = window.ARKUSZE.missions || [];
     });
     return linie.join('\n');
   }
+  /* Wycinek Magazynu do obrazka przy kroku: wybrane kolumny (`kol`) i wiersze arkusza (`wiersze`, np. [2, 3, 20, 21]).
+     Wiersz 1 z nagłówkami jest zawsze, bo w Magazynie jest przypięty. `pusto(k, w)`: komórki, których dziecko
+     jeszcze nie wypełniło na tym etapie (także nagłówki, w = 1). `zmiany`: { 2: { F: 20 } } po numerze wiersza.
+     `wartosc(k, w, v)`: podmiana tego, co widać. Pola caption, fx, sel, marks, pins, editing idą wprost do podglądu. */
+  function widok(o) {
+    var pusto = o.pusto || function () { return false; };
+    var rows = [o.kol.map(function (k) { return pusto(k, 1) ? '' : NAGLOWKI[k]; })];
+    o.wiersze.forEach(function (w) {
+      var r = RZECZY[w - 2].slice(), z = (o.zmiany || {})[w];
+      if (z) 'ABCDEFGHIJK'.split('').forEach(function (k, i) { if (z[k] !== undefined) r[i] = z[k]; });
+      var x = wiersz(r);
+      rows.push(o.kol.map(function (k) {
+        var v = pusto(k, w) ? '' : pokaz(k, x[k]);
+        return o.wartosc ? o.wartosc(k, w, v) : v;
+      }));
+    });
+    var s = { head: true, cols: o.kol, rowNums: [1].concat(o.wiersze), rows: rows };
+    ['caption', 'fx', 'sel', 'marks', 'pins', 'editing', 'note'].forEach(function (p) { if (o[p] !== undefined) s[p] = o[p]; });
+    return s;
+  }
+  // Znaczniki dla wielu komórek naraz: znaki('A', 14, 21, 'drag') → { A14: 'drag', …, A21: 'drag' }.
+  function znaki(kol, od_, do_, klasa, dokad) {
+    var m = dokad || {};
+    for (var w = od_; w <= do_; w++) m[kol + w] = klasa;
+    return m;
+  }
   // Liczby z Pulpitu, policzone z danych.
   var W = RZECZY.map(function (r) { return wiersz(r); }), CENA = W.map(function (w) { return w.F; });
   function gdzie(k, v) { return W.filter(function (w) { return w[k] === v; }); }
@@ -213,7 +239,6 @@ window.ARKUSZE.missions = window.ARKUSZE.missions || [];
       hints: ['W A1 `Rzecz`, w B1 `Stan`.', 'Ctrl + B na nagłówku, Widok → Zablokuj → 1 wiersz.']
     },
     discovery: { text: 'Zaznacz kolumnę **F** z cenami i spójrz w prawy dolny róg ekranu. Arkusz pokazuje tam **Sumę**, bez żadnej formuły. Kliknij ten napis: zobaczysz też średnią, minimum i maksimum. W misji 2 zapiszesz te liczby na stałe.' },
-    journalPrompt: 'Która zmiana najbardziej poprawiła wygląd Magazynu?',
     parent: 'Pokaż rodzicowi Magazyn, powiedz trzy zasady własnymi słowami i udostępnij mu plik: przycisk **Udostępnij** w prawym górnym rogu, jego adres e-mail, rola **Edytujący**, **Wyślij**.',
     forParent: {
       teaches: 'Komórka i adres, nowy plik przez sheets.new, region Polska, nazwa karty, wklejanie gotowej tabelki, pogrubienie, kolor, szerokość kolumn, waluta na całej kolumnie, blokada wiersza i kolumn, udostępnienie rodzicowi.',
@@ -221,56 +246,166 @@ window.ARKUSZE.missions = window.ARKUSZE.missions || [];
     }
   });
 
-  M.push({
-    id: 'pierwsza-formula',
-    title: 'Uchwyt i pierwsza formuła',
-    subtitle: 'Numery w sekundę i formuła, która liczy za Ciebie',
-    technique: 'Uchwyt i formuła',
-    minutes: 20,
-    why: [
-      'W prawym dolnym rogu zaznaczonej komórki jest mały niebieski kwadracik: **uchwyt wypełniania**. Chwytasz go i ciągniesz, a Arkusz dopisuje dalszy ciąg: 13, 14, 15... Tak nadasz numery nowym rzeczom.',
-      '**Formuła** zaczyna się od `=`. Zamiast liczb wpisujesz w niej **adresy komórek**: `=E2-F2` odejmuje cenę z F2 od ceny z E2, czyli mówi, o ile taniej niż w sklepie kupi rzecz Twój kupujący. Formułę piszesz raz i przeciągasz uchwytem: w każdym wierszu numer zmienia się sam.'
-    ],
-    realWorld: 'W magazynach każdy towar ma numer nadawany seriami, a każde „taniej o 40 zł” w sklepie internetowym to formuła: cena przed minus cena po. Nikt nie liczy tego w głowie dla tysiąca produktów.',
-    example: {
-      intro: 'Kolumna L po przeciągnięciu formuły w dół. Kolumny H–K są jeszcze puste.',
-      sheets: [
-        { caption: 'Karta „Magazyn”: formuła „Taniej o” przeciągnięta w dół', fx: { cell: 'L5', text: '=E5-F5' }, head: true, sel: 'L5', tabs: ['Magazyn'], tab: 0,
-          marks: { E5: 'blue', F5: 'blue', L2: 'ok', L3: 'ok', L4: 'ok', L5: 'ok' }, rows: magazyn({ do: 'L', nry: od(1, 4), puste: ['H', 'I', 'J', 'K'] }) }
+  /* Misję 1 prowadzi Kratek, gadająca komórka (od grudnia 2026; wersje A i C z porównania są w historii gita).
+     Rozmowa przeplata się z krokami, więc misja ma `flow` zamiast `example` i `steps`, a obrazki przy krokach
+     to wycinki Magazynu z pomocnika widok(). Wzór dla kolejnych misji: krótkie dymki, kroki, zagadka „zgadnij, zanim zrobisz”. */
+  (function () {
+    var poL = function (k, w) { return k === 'L' && w > 2; };
+
+    // Obrazki przy krokach: wycinki Magazynu na tym etapie misji.
+    var IMG = {
+      zaznacz: widok({ caption: '1: kliknij. 2: Shift i kliknij. Kwadracik w rogu to uchwyt.', kol: ['A', 'B'], wiersze: od(12, 16),
+        pusto: function (k, w) { return k === 'A' && w >= 14; }, marks: { A12: 'blue', A13: 'blue' }, sel: 'A13', pins: { A12: '1', A13: '2' } }),
+      ciagnijPrzed: widok({ caption: 'Przed: chwyć w A13 (1), puść w A21 (2)', kol: ['A', 'B'], wiersze: [12, 13, 14, 15, 20, 21],
+        pusto: function (k, w) { return k === 'A' && w >= 14; }, marks: znaki('A', 14, 21, 'drag', { A12: 'blue', A13: 'blue' }), sel: 'A13', pins: { A13: '1', A21: '2' } }),
+      ciagnijPo: widok({ caption: 'Po: numery do 20 wpisały się same', kol: ['A', 'B'], wiersze: [12, 13, 14, 15, 20, 21], marks: znaki('A', 14, 21, 'ok') }),
+      ctrlDPrzed: widok({ caption: 'Przed: Vinted w G2, zaznaczone do G21', kol: ['A', 'G'], wiersze: [2, 3, 4, 5, 20, 21],
+        pusto: function (k, w) { return k === 'G' && w > 2; }, marks: znaki('G', 3, 21, 'blue'), sel: 'G2' }),
+      ctrlDPo: widok({ caption: 'Po Ctrl + D: Vinted w każdym wierszu', kol: ['A', 'G'], wiersze: [2, 3, 4, 5, 20, 21],
+        wartosc: function (k, w, v) { return k === 'G' ? 'Vinted' : v; }, marks: znaki('G', 2, 21, 'ok') }),
+      formulaPisanie: widok({ caption: 'W trakcie pisania: kolorowe ramki', kol: ['E', 'F', 'L'], wiersze: [2, 3, 4],
+        pusto: function (k, w) { return k === 'L' && w >= 2; }, editing: 'L2', sel: 'L2', fx: { cell: 'L2', text: '=E2-F2', refs: { E2: 'r1', F2: 'r2' } }, marks: { E2: 'r1', F2: 'r2' } }),
+      formulaPo: widok({ caption: 'Po Enter: wynik w komórce, formuła w pasku', kol: ['E', 'F', 'L'], wiersze: [2, 3, 4], pusto: poL,
+        sel: 'L2', fx: { cell: 'L2', text: '=E2-F2' }, marks: { L2: 'ok' } }),
+      wDolPrzed: widok({ caption: 'Przed: chwyć L2 (1), puść w L21 (2)', kol: ['E', 'F', 'L'], wiersze: [2, 3, 4, 5, 20, 21], pusto: poL,
+        sel: 'L2', marks: znaki('L', 3, 21, 'drag'), pins: { L2: '1', L21: '2' } }),
+      wDolPo: widok({ caption: 'Po: każda rzecz ma swój wynik', kol: ['E', 'F', 'L'], wiersze: [2, 3, 4, 5, 20, 21], marks: znaki('L', 2, 21, 'ok') }),
+      l5: widok({ caption: 'L5 liczy ceny ze swojego wiersza, czyli z wiersza 5', kol: ['A', 'B', 'E', 'F', 'L'], wiersze: od(2, 6),
+        sel: 'L5', fx: { cell: 'L5', text: '=E5-F5', refs: { E5: 'r1', F5: 'r2' } }, marks: { E5: 'r1', F5: 'r2' } }),
+      testPrzed: widok({ caption: 'Przed: Moja cena to 15 zł', kol: ['E', 'F', 'L'], wiersze: [2], sel: 'F2' }),
+      testPo: widok({ caption: 'Po: 20 zł w F2, L2 policzone od nowa', kol: ['E', 'F', 'L'], wiersze: [2], zmiany: { 2: { F: 20 } }, marks: { F2: 'note', L2: 'ok' } })
+    };
+
+    // Kroki w Arkuszu. Kratek tłumaczy je w dymkach między krokami.
+    var K = {
+      wklej: { text: 'Otwórz plik **Sklep treningowy**, kartę **Magazyn**. Kliknij komórkę **B14**: to pierwsza pusta kratka pod nazwami rzeczy. Skopiuj osiem nowych rzeczy przyciskiem **Kopiuj** i wciśnij [[Ctrl]] + [[V]].',
+        copy: wklej(['B', 'C', 'D', 'E', 'F'], od(13, 20)), tip: 'Wklejasz od kolumny B, a nie od A. Kolumnę A z numerami wypełni za chwilę uchwyt.' },
+      zaznacz: { text: 'Kliknij **A12**, w której jest 11. Przytrzymaj [[Shift]] i kliknij **A13**, w której jest 12. Obie komórki są teraz zaznaczone na niebiesko.', sheet: IMG.zaznacz },
+      ciagnij: { text: 'Najedź myszką na mały niebieski kwadracik w prawym dolnym rogu zaznaczenia. Kursor zmieni się w krzyżyk. Wciśnij lewy przycisk myszy, ciągnij w dół do **A21** i puść.', sheets: [IMG.ciagnijPrzed, IMG.ciagnijPo] },
+      vinted: { text: 'Kliknij **G2**, wpisz `Vinted` i wciśnij [[Enter]].' },
+      ctrlD: { text: 'Zaznacz od **G2** do **G21**: kliknij G2, przytrzymaj [[Shift]] i kliknij G21. Teraz wciśnij [[Ctrl]] + [[D]].', sheets: [IMG.ctrlDPrzed, IMG.ctrlDPo] },
+      olx: { text: 'Osiem rzeczy sprzedajesz na OLX. Wpisz `OLX` w kolumnie G przy rzeczach z numerami **3, 4, 7, 8, 11, 12, 16 i 18**. Numer rzeczy widzisz w kolumnie A.',
+        tip: 'Po pierwszym OLX wystarczy wpisać `O`. Arkusz podpowie resztę, a [[Enter]] ją przyjmie.' },
+      formula: { text: 'Kliknij **L1** i wpisz nagłówek `Taniej o`. Teraz kliknij **L2** i zrób po kolei: wpisz `=`, kliknij myszką **E2** (cena w sklepie), wpisz `-`, kliknij **F2** (Twoja cena), wciśnij [[Enter]].',
+        copy: '=E2-F2', tip: 'Klikanie wpisuje adres za Ciebie i nie robi literówek. Możesz też skopiować formułę przyciskiem i wkleić ją w L2.', sheets: [IMG.formulaPisanie, IMG.formulaPo] },
+      wDol: { text: 'Kliknij **L2**. Chwyć uchwyt w rogu komórki i ciągnij w dół do **L21**.', sheets: [IMG.wDolPrzed, IMG.wDolPo] },
+      l5: { text: 'Kliknij **L5** i przeczytaj formułę w pasku fx nad siatką.', sheet: IMG.l5 },
+      test: { text: 'Sprawdź, czy formuła liczy sama. Kliknij **F2**, wpisz `20` i wciśnij [[Enter]]. Patrz na **L2**. Potem cofnij zmianę: [[Ctrl]] + [[Z]].', sheets: [IMG.testPrzed, IMG.testPo] },
+      waluta: { text: 'Kliknij literę **L** nad kolumną, żeby zaznaczyć całą kolumnę. Wybierz {{Formatuj}} → {{Liczba}} → {{Waluta}}. Teraz przejrzyj kolumnę L: która rzecz jest najbardziej okazyjna, czyli tańsza od sklepu o najwięcej złotych?' }
+    };
+
+    var NAJ = W.reduce(function (a, b) { return b.L > a.L ? b : a; });
+    var DZIALANIA = [
+      { code: '=E2-F2', t: '**Minus** odejmuje. Ile taniej, ile zostało.' },
+      { code: '=F2+10', t: '**Plus** dodaje. Twoja cena i 10 zł za wysyłkę.' },
+      { code: '=F2*2', t: '**Gwiazdka** mnoży. Ile za dwie takie same rzeczy.' },
+      { code: '=E2/2', t: '**Ukośnik** dzieli. Połowa ceny ze sklepu.' }
+    ];
+
+    var STALE = 'Liczby, które się nie zmieniają, jak 2 albo 10, możesz wpisać wprost. Ceny zawsze bierz z adresów, żeby wynik szedł za nimi.';
+    var DALEJ = 'Zasada na zawsze: gdy chcesz coś policzyć w głowie albo na kalkulatorze, napisz formułę. W następnej misji poznasz **funkcje**, czyli formuły z nazwą. `SUMA` doda całą kolumnę naraz.';
+
+    M.push({
+      id: 'pierwsza-formula',
+      title: 'Uchwyt i pierwsza formuła',
+      subtitle: 'Numery, które piszą się same, i formuła, która liczy za Ciebie',
+      technique: 'Uchwyt i formuła',
+      minutes: 30,
+      updated: '2026-12-14',
+      why: [{ chat: [
+        { k: 'kratek', t: 'Cześć, jestem **Kratek**. Jestem komórką, czyli jedną kratką arkusza. Ten niebieski kwadracik w moim rogu jeszcze Ci się dziś przyda.' },
+        { k: 'kratek', t: 'Pokażę Ci dwie sztuczki, które robią robotę za Ciebie. **Uchwyt** dopisze numery. **Formuła** policzy, o ile taniej od sklepu sprzedajesz każdą rzecz.' },
+        { k: 'ty', t: 'Przecież umiem odejmować.' },
+        { k: 'kratek', t: 'Jasne. Tylko że rzeczy masz 20, a w prawdziwym sklepie może ich być 40. I po każdej zmianie ceny liczyłbyś od nowa. Formuła przelicza się sama, w sekundę.' }
+      ] }],
+      realWorld: 'W magazynach każdy towar dostaje numer seriami, tak jak Twoje 13, 14, 15. A każde „taniej o 40 zł” w sklepie internetowym to formuła: cena przed minus cena po. Nikt nie liczy tego w głowie dla tysiąca produktów.',
+      flow: [
+        { title: 'Część 1: Nowy towar', blocks: [
+          { chat: [{ k: 'kratek', t: 'Najpierw dorzućmy osiem rzeczy do Magazynu.' }] },
+          { steps: [K.wklej] },
+          { chat: [{ k: 'kratek', t: 'Widzisz? W kolumnie **Nr** przy nowych rzeczach jest pusto. Nie wpisuj tych numerów. Zrobi to uchwyt.' }] }
+        ] },
+        { title: 'Część 2: Uchwyt', blocks: [
+          { chat: [
+            { k: 'kratek', t: 'Uchwyt to mały niebieski kwadracik w rogu zaznaczonej komórki. Chwytasz go myszką i ciągniesz. Arkusz dopisuje dalszy ciąg tego, co zaznaczyłeś.' },
+            { k: 'ty', t: 'Skąd wie, jaki dalszy ciąg?' },
+            { k: 'kratek', t: 'Szuka wzoru. Zagadka:' }
+          ] },
+          { quiz: { kto: 'kratek', q: 'Zaznaczasz tylko **A13**, gdzie jest 12, i ciągniesz uchwyt w dół. Co wpisze Arkusz?',
+            options: ['13, 14, 15…', '12, 12, 12…', 'Nic'], ok: 1,
+            why: 'Same dwunastki! Z jednej liczby nie widać wzoru, więc Arkusz po prostu kopiuje. Dlatego zaznaczysz dwie: 11 i 12. Z nich widać wzór „co jeden w górę”.' } },
+          { steps: [K.zaznacz, K.ciagnij] },
+          { chat: [{ k: 'kratek', t: 'Numery do 20, a Ty nie wpisałeś ani jednej cyfry.' }] }
+        ] },
+        { title: 'Część 3: Jedno słowo w dwudziestu wierszach', blocks: [
+          { chat: [{ k: 'kratek', t: 'Prawie wszystko sprzedajesz na Vinted. Wpisywać „Vinted” dwadzieścia razy? Szkoda palców. Jest skrót.' }] },
+          { steps: [K.vinted, K.ctrlD] },
+          { chat: [
+            { k: 'kratek', t: '[[Ctrl]] + [[D]] kopiuje górną komórkę w dół, do końca zaznaczenia. Łatwo zapamiętać: **D jak down**, po angielsku „w dół”.' },
+            { k: 'ty', t: 'A czym to się różni od uchwytu?' },
+            { k: 'kratek', t: 'Uchwyt szuka wzoru. Ctrl + D niczego nie zgaduje, zawsze kopiuje to samo. Numery? Uchwyt. Wszędzie to samo słowo? Ctrl + D.' }
+          ] },
+          { steps: [K.olx] }
+        ] },
+        { title: 'Część 4: Pierwsza formuła', blocks: [
+          { chat: [
+            { k: 'kratek', t: 'Teraz najważniejsze. Do tej pory wpisywałeś do komórek słowa i liczby. **Formuła** to polecenie dla mnie: „policz to”. Zawsze zaczyna się od znaku `=`.' },
+            { k: 'ty', t: 'Co mam policzyć?' },
+            { k: 'kratek', t: 'O ile taniej od sklepu sprzedajesz Harry’ego Pottera. Cena w sklepie stoi w **E2**, Twoja cena w **F2**. Czyli E2 minus F2.' }
+          ] },
+          { steps: [K.formula] },
+          { chat: [
+            { k: 'kratek', t: 'Wyszło 34,90. Kliknij L2 jeszcze raz i spójrz na pasek **fx** nad siatką. Ja pokazuję wynik. Pasek pokazuje formułę, z której wynik się wziął.' },
+            { k: 'ty', t: 'A nie mogłem wpisać po prostu `=49,9-15`?' },
+            { k: 'kratek', t: 'Wynik byłby ten sam, ale tylko dziś. Liczby wpisane na sztywno się nie zmieniają. A adres `F2` znaczy „to, co **teraz** jest w F2”. Zaraz to sprawdzimy.' }
+          ] }
+        ] },
+        { title: 'Część 5: Formuła w dół', blocks: [
+          { steps: [K.wDol] },
+          { chat: [{ k: 'kratek', t: 'Dwadzieścia wyników z jednej formuły. Druga zagadka:' }] },
+          { quiz: { kto: 'kratek', q: 'W **L2** jest `=E2-F2`. Co zobaczysz w pasku fx, gdy klikniesz **L5**?',
+            options: ['`=E2-F2`', '`=E5-F5`', '`=E5-F2`'], ok: 1,
+            why: 'Właśnie tak. Formuła nie pamięta miejsca, tylko drogę: „weź liczbę z kolumny E w **moim** wierszu i odejmij liczbę z kolumny F w **moim** wierszu”. W wierszu 5 to E5 i F5.' } },
+          { steps: [K.l5] },
+          { chat: [{ k: 'kratek', t: 'Dlatego każda rzecz liczy swoje własne ceny, a nie ceny Harry’ego Pottera.' }] }
+        ] },
+        { title: 'Część 6: Dowód', blocks: [
+          { chat: [{ k: 'kratek', t: 'Obiecałem dowód, że formuła liczy sama. Zmień cenę i patrz na L2.' }] },
+          { steps: [K.test] },
+          { chat: [{ k: 'kratek', t: 'Z 34,90 zrobiło się 29,90. Nie dotknąłeś L2, a wynik jest dobry. Tak działa każdy arkusz: zmieniasz dane, a wyniki liczą się same.' }] },
+          { steps: [K.waluta] },
+          { chat: [{ k: 'kratek', t: 'Którą rzecz znalazłeś? Sprawdź się niżej, w **Po czym poznasz, że wyszło**. Ale najpierw poszukaj sam.' }] }
+        ] },
+        { title: 'Co już umiesz i co dalej', blocks: [
+          { chat: [
+            { k: 'kratek', t: 'Podsumujmy. **Uchwyt** dopisuje dalszy ciąg, gdy widzi wzór. **Ctrl + D** kopiuje w dół. **Formuła** zaczyna się od `=` i liczy z adresów, więc przelicza się sama.' },
+            { k: 'kratek', t: 'Formuła umie więcej niż odejmowanie. Te cztery znaki działają tak jak na matematyce:' }
+          ] },
+          { ops: DZIALANIA },
+          { chat: [
+            { k: 'kratek', t: STALE },
+            { k: 'kratek', t: DALEJ }
+          ] }
+        ] }
       ],
-      note: 'W L5 formuła to `=E5-F5`, a nie `=E2-F2`. Po przeciągnięciu Arkusz sam zmienił 2 na 5. O to chodzi.'
-    },
-    steps: [
-      { text: 'Karta `Magazyn`. Kliknij **B14**, pierwszą pustą komórkę w kolumnie Rzecz, i wklej osiem nowych rzeczy.', copy: wklej(['B', 'C', 'D', 'E', 'F'], od(13, 20)), tip: 'Wklejasz od kolumny B, bo numery w kolumnie A zrobi uchwyt.' },
-      { text: 'Numery. Zaznacz **A12** i **A13** razem (liczby 11 i 12): kliknij A12, przytrzymaj [[Shift]], kliknij A13. Chwyć niebieski kwadracik w rogu zaznaczenia i przeciągnij w dół do **A21**. Masz numery od 13 do 20.', tip: 'Dwie komórki pokazują wzór: co jeden w górę. Jedna komórka z liczbą 12 dałaby same dwunastki.' },
-      { text: 'Platforma. W **G2** wpisz `Vinted`, zaznacz **G2:G21** i wciśnij [[Ctrl]] + [[D]], czyli „wypełnij w dół”. Potem wpisz `OLX` przy numerach **3, 4, 7, 8, 11, 12, 16 i 18**.', tip: 'Po pierwszym OLX wystarczy wpisać `O`: Arkusz podpowiada resztę, a [[Enter]] ją przyjmuje.' },
-      { text: 'Pierwsza formuła. W **L1** wpisz `Taniej o`. Kliknij **L2** i wpisz: `=`, potem **kliknij myszką E2**, wpisz `-`, kliknij **F2**, [[Enter]].', copy: '=E2-F2', tip: 'Klikanie wpisuje adres za Ciebie i nie robi literówek. Każda komórka w formule dostaje kolorową ramkę.' },
-      { text: 'Kliknij **L2** i przeciągnij uchwyt do **L21**. Kliknij **L5** i spójrz na pasek formuły: numer wiersza zmienił się sam. Zmień cenę w **F2** z 15 na 20 i patrz na L2. Cofnij [[Ctrl]] + [[Z]].' },
-      { text: 'Kliknij literę **L** i ustaw {{Formatuj}} → {{Liczba}} → {{Waluta}}. Która rzecz jest najbardziej okazyjna?' }
-    ],
-    check: [
-      'Masz numery od 1 do 20, a 13–20 zrobiłeś bez wpisywania.',
-      'Cała kolumna G jest wypełniona, w tym osiem razy OLX.',
-      'W kolumnie L są wyniki, a na pasku nad siatką formuły z adresami.',
-      'Zmiana ceny w F zmienia wynik w L bez Twojej pomocy.'
-    ],
-    variants: [
-      { text: 'Połowa ceny nowej. Gwiazdka to mnożenie, ukośnik dzielenie:', copy: '=E2/2' },
-      { text: 'O jaką część taniej niż nowa? Potem {{Formatuj}} → {{Liczba}} → {{Procent}}:', copy: '=(E2-F2)/E2' },
-      { text: 'Daty i dni tygodnia też idą uchwytem: wpisz w wolnej komórce `poniedziałek` albo dzisiejszą datę ([[Ctrl]] + [[;]]) i przeciągnij w dół. Potem skasuj.' }
-    ],
-    solo: {
-      text: 'Na karcie `Pomysły` dopisz kolumny `Cena nowej` i `Moja cena` dla swoich pięciu rzeczy (mogą być zgadywane), a obok formułę „Taniej o”. Bez kopiowania z kroków.',
-      hints: ['Formuła zaczyna się od =.', 'Napisz ją w pierwszym wierszu i przeciągnij.']
-    },
-    discovery: { text: 'Wpisz w wolnej komórce formułę poniżej. Losuje numer od 1 do 20: to rzecz, którą dziś sfotografujesz. Wpisz coś w innej komórce, a losuje od nowa. Na końcu ją skasuj.', copy: '=LOS.ZAKR(1;20)' },
-    journalPrompt: 'Co się stało, gdy zmieniłeś cenę w F2?',
-    parent: 'Pokaż rodzicowi kolumnę „Taniej o”. Zmień jedną cenę na jego oczach i pokaż, że wynik przelicza się sam.',
-    forParent: {
-      teaches: 'Uchwyt wypełniania (serie liczb), wypełnianie w dół Ctrl + D, formuła ze znakiem równości i adresami zamiast liczb, przeciąganie formuły, przeliczanie po zmianie danych.',
-      ask: 'Zmień dowolną cenę i zapytaj, dlaczego wynik się zmienił. Zapytaj, czemu do numerów zaznacza dwie komórki, a nie jedną.'
-    }
-  });
+      solo: { kto: 'kratek', text: 'Teraz sam, beze mnie. Otwórz kartę `Pomysły` z misji 0. Dopisz kolumny `Cena nowej` i `Moja cena` z cenami Twoich pięciu rzeczy, mogą być zgadywane. Obok zrób kolumnę `Taniej o` z formułą przeciągniętą w dół. Dasz radę.', hints: [
+        'Nagłówki: w C1 `Cena nowej`, w D1 `Moja cena`, w E1 `Taniej o`.',
+        'W E2: wpisz `=`, kliknij C2, wpisz `-`, kliknij D2, [[Enter]]. Potem uchwyt w dół.',
+        'Sprawdź się: kliknij E4. W pasku fx powinno być `=C4-D4`.'
+      ] },
+      check: [
+        'W kolumnie A masz numery od 1 do 20. Numerów od 13 do 20 nie wpisałeś ręcznie.',
+        'W kolumnie G jest ' + ileGdzie('G', 'Vinted') + ' razy Vinted i ' + ileGdzie('G', 'OLX') + ' razy OLX.',
+        'Gdy klikniesz dowolną komórkę w kolumnie L, w pasku fx widać formułę z adresami z jej wiersza, np. `=E7-F7`.',
+        'Zmiana ceny w kolumnie F od razu zmienia wynik w L.',
+        'Najbardziej okazyjna jest rzecz nr ' + NAJ.A + ', ' + NAJ.B + ': ' + zl(NAJ.L) + ' taniej niż w sklepie.'
+      ],
+      forParent: {
+        teaches: 'Uchwyt wypełniania (ciąg liczb z dwóch komórek, kopie z jednej), wypełnianie w dół Ctrl + D, formuła ze znakiem równości i adresami zamiast liczb, przeciąganie formuły i zmiana numeru wiersza, przeliczanie po zmianie danych, cztery działania.',
+        ask: 'Zmień dowolną cenę i zapytaj, dlaczego wynik się zmienił. Zapytaj, czemu w L5 jest =E5-F5, a nie =E2-F2, i czemu do numerów zaznacza dwie komórki, a nie jedną.'
+      }
+    });
+  })();
 
   M.push({
     id: 'suma',
@@ -317,7 +452,6 @@ window.ARKUSZE.missions = window.ARKUSZE.missions || [];
       hints: ['=, klik w cenę nowej, *, potem karta Pulpit i B9.', 'F4 dopisze dolary.']
     },
     discovery: { text: 'Wciśnij [[Alt]] + [[/]] i wpisz `waluta`. Arkusz szuka w menu za Ciebie. Gdy zapomnisz, gdzie coś jest, to najszybsza droga.' },
-    journalPrompt: 'Własnymi słowami: po co Pulpit i po co pinezka?',
     forParent: {
       teaches: 'SUMA, ŚREDNIA, MAX, MIN, ILE.NIEPUSTYCH; zakres z zapasem; „dane osobno, podsumowanie osobno”; odwołanie do innej karty; ustawienie w jednej komórce i odwołanie bezwzględne ($, F4).',
       ask: 'Zapytaj, dlaczego zakres kończy się na 100. Zmień procent w B9 i niech przewidzi, co się stanie w Magazynie.'
@@ -368,7 +502,6 @@ window.ARKUSZE.missions = window.ARKUSZE.missions || [];
       hints: ['Zaznacz C2:C100.', 'Opcje napisane dokładnie tak jak w tabeli.']
     },
     discovery: { text: 'Wciśnij [[Ctrl]] + [[F]] i wpisz `LEGO`. Arkusz podświetla każdą komórkę z tym słowem. Przy 40 rzeczach to szybsze niż przewijanie.' },
-    journalPrompt: 'Dlaczego status z menu jest lepszy niż wpisany ręcznie?',
     forParent: {
       teaches: 'Menu w komórce z kolorami, pola wyboru, formatowanie warunkowe z formułą dla całego wiersza ($H2), filtr po wartości, sortowanie z lejka, usuwanie filtra.',
       ask: 'Zmień status jednej rzeczy i niech przewidzi kolor wiersza. Zapytaj, co się stanie z liczeniem sprzedanych, gdy ktoś wpisze „sprzedae”.'
@@ -420,7 +553,6 @@ window.ARKUSZE.missions = window.ARKUSZE.missions || [];
       hints: ['Warunek: F2>100.', 'Drogich rzeczy są trzy.']
     },
     discovery: { text: 'Wpisz w wolnej komórce `=DZIŚ()`. Jutro będzie tam inna data, bo DZIŚ() idzie z czasem. A [[Ctrl]] + [[;]] wstawia datę na stałe, więc datę sprzedaży wpisuj zawsze skrótem.' },
-    journalPrompt: 'Jaką decyzję w sklepie mogłoby podejmować za Ciebie JEŻELI?',
     forParent: {
       teaches: 'JEŻELI (warunek; co gdy tak; co gdy nie), tekst w cudzysłowach, data jako liczba dni, odejmowanie dat, JEŻELI chroniące przed pustą komórką, ŚREDNIA pomijająca puste.',
       ask: 'Poproś, żeby przeczytał formułę z kolumny N na głos. Zapytaj, dlaczego przy dniach do sprzedaży potrzebne było JEŻELI.'
@@ -471,7 +603,6 @@ window.ARKUSZE.missions = window.ARKUSZE.missions || [];
       hints: ['Skopiuj tekst formuły z paska nad siatką i zmień jedno słowo.', 'Wychodzi ' + ST.wystawione + '.']
     },
     discovery: { text: 'Gwiazdka w warunku zastępuje dowolne litery. Ile rzeczy ma w nazwie na początku LEGO?', copy: '=LICZ.JEŻELI(Magazyn!B2:B100;"LEGO*")' },
-    journalPrompt: 'Która liczba z Pulpitu najbardziej Cię ciekawi?',
     parent: 'Pokaż rodzicowi Pulpit i wykres. Poproś, żeby zmienił status jednej rzeczy w Magazynie, i pokaż, jak Pulpit to łapie.',
     forParent: {
       teaches: 'LICZ.JEŻELI i SUMA.JEŻELI z warunkiem tekstowym i w komórce, pinezki na zakresach, sprawdzanie wyniku drugą drogą, wykres z zaznaczenia i dobór typu wykresu.',
@@ -525,7 +656,6 @@ window.ARKUSZE.missions = window.ARKUSZE.missions || [];
       hints: ['Szukaj tej samej rzeczy w podobnym stanie.', 'Formułę z H8 przeciągnij o wiersz w dół.']
     },
     discovery: { text: 'Kliknij pustą komórkę i wpisz `=MEDIANA(`. Arkusz pokazuje dymek z opisem funkcji i przykładem. Tak poznasz każdą funkcję, której nie było w Akademii. Wciśnij [[Esc]].' },
-    journalPrompt: 'Przy której rzeczy rynek najbardziej różni się od Twojej ceny?',
     forParent: {
       teaches: 'Druga karta z danymi, MEDIANA na zakresie w wierszu i różnica wobec średniej, WYSZUKAJ.PIONOWO po numerze, #N/A i JEŻELI.BŁĄD, podpowiedzi funkcji jako źródło wiedzy.',
       ask: 'Zapytaj, dlaczego do wyceny lepsza jest mediana niż średnia i skąd w formule wzięło się 8.'
@@ -575,7 +705,6 @@ window.ARKUSZE.missions = window.ARKUSZE.missions || [];
       hints: ['Wiersze: Status.', 'Wartości: Moja cena (SUMA) i Nr (ILE.LICZB).', 'W domu leżą rzeczy warte ' + zl(sumaGdzie('H', 'w domu')) + '.']
     },
     discovery: { text: 'Kliknij dwa razy dowolną liczbę w tabeli przestawnej. Arkusz otwiera nową kartę z wierszami, z których ta liczba powstała. Kartę potem usuń (prawy przycisk na karcie → Usuń).' },
-    journalPrompt: 'Jakie pytanie do swojego sklepu zadałbyś tabeli przestawnej?',
     forParent: {
       teaches: 'Tabela przestawna z całych kolumn: Wiersze, Wartości (SUMA, ILE.LICZB), Filtry, zamiana pola na inne, porównanie wyniku z formułami na Pulpicie.',
       ask: 'Zadaj pytanie, na które odpowie tabela przestawna: „ile zarobiłeś na książkach?”. Niech pokaże, jak zmienić tabelę, żeby odpowiedzieć.'
@@ -627,7 +756,6 @@ window.ARKUSZE.missions = window.ARKUSZE.missions || [];
       hints: ['Nie musisz zdążyć dziś. Ważne, żeby rady trafiły do arkusza.', 'Nowy temat? Kliknij komórkę z menu, potem ikonę ołówka.']
     },
     discovery: { text: 'Do komórki da się wstawić obrazek: {{Wstaw}} → {{Obraz}} i opcja z napisem „w komórce”. Wstaw obok rady o zdjęciach przykład dobrego zdjęcia.' },
-    journalPrompt: 'Która rada od dorosłych najbardziej Cię zaskoczyła?',
     parent: 'Poproś rodzica, żeby był jednym z dorosłych z zadania: niech opowie, co sprzedawał i czego się wtedy nauczył. Wpisz jego radę przy nim.',
     forParent: {
       teaches: 'Sklejanie tekstu znakiem &, zawijanie tekstu, kopiowanie wyniku formuły jako tekstu, karta z radami z menu tematów, link (Ctrl + K), szukanie (Ctrl + F).',
@@ -678,7 +806,6 @@ window.ARKUSZE.missions = window.ARKUSZE.missions || [];
       hints: ['Cel minus zarobione.', 'MAX z zera i tej różnicy nigdy nie spadnie poniżej zera.']
     },
     discovery: { text: 'Chwyć kartę **Pulpit** na dole ekranu i przeciągnij ją na sam początek. Plik otwiera się na pierwszej karcie, więc od teraz zaczynasz od najważniejszych liczb.' },
-    journalPrompt: 'Na co chcesz zbierać i ile Ci brakuje?',
     parent: 'Porozmawiaj z rodzicem o celu: na co zbierasz i ile to kosztuje, i wpiszcie razem prawdziwą kwotę do B17. Sprawdźcie też okno **Udostępnij**: Dostęp ogólny „Ograniczony”, na liście osób tylko rodzic.',
     forParent: {
       teaches: 'Procent jako dzielenie, POWT do rysowania paska, MIN jako ogranicznik, wygląd pulpitu, ochrona zakresu z ostrzeżeniem, aplikacja Arkusze Google w telefonie.',
@@ -730,7 +857,6 @@ window.ARKUSZE.missions = window.ARKUSZE.missions || [];
       hints: ['Niezbędnik jest w menu na górze strony Akademii.', 'Najczęściej brakuje zapasu w zakresach i blokady nagłówka.']
     },
     discovery: { text: 'Kliknij gwiazdkę obok nazwy pliku w lewym górnym rogu. Plik trafia do „Oznaczonych gwiazdką” na Dysku Google i znajdziesz go w sekundę.' },
-    journalPrompt: 'Jakiej kolumny dodałeś w swoim Magazynie, a nie było jej w treningowym?',
     parent: 'Pokaż rodzicowi plan na kartce i powiedz, dlaczego wybrałeś te kolumny. Potem pokaż Magazyn z dziesięcioma rzeczami.',
     forParent: {
       teaches: 'Planowanie arkusza przed budową, nowy plik od zera, samodzielny Magazyn na prawdziwych rzeczach dziecka: formaty, menu, reguły, blokada, numery.',
@@ -771,7 +897,6 @@ window.ARKUSZE.missions = window.ARKUSZE.missions || [];
       hints: ['Najpierw zadaj pytanie, potem szukaj funkcji.', 'LICZ.JEŻELI, SUMA.JEŻELI i ŚREDNIA.JEŻELI odpowiadają na większość pytań.']
     },
     discovery: { text: 'Na Dysku Google kliknij prawym przyciskiem plik `Mój sklep` → **Informacje o pliku**. Widać, kiedy powstał: Twój pierwszy arkusz od zera.' },
-    journalPrompt: 'Co w swoim arkuszu zmieniłbyś za miesiąc, gdy sprzedasz pierwsze rzeczy?',
     parent: 'Pokaż rodzicowi cały plik „Mój sklep”: Magazyn, Pulpit, Ceny i Wiedzę. Wybierzcie razem pierwszą rzecz do wystawienia.',
     forParent: {
       teaches: 'Samodzielny Pulpit z formułami z kursu, wycena prawdziwych rzeczy z rynku, połączenie kart WYSZUKAJ.PIONOWO, kopiowanie karty do innego pliku, korzystanie z Niezbędnika. Arkusz zaczyna prawdziwą pracę.',

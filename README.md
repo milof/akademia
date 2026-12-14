@@ -130,7 +130,7 @@ Akademia AI (katalog `ai/`):
 - `js/content/niezbednik.js` – karty technik
 - `js/content/rodzic.js` – strona dla rodzica
 
-Akademia Arkuszy (katalog `arkusze/`) ma ten sam układ. Różnice: paleta zielona, odznaka postępu to arkusz wypełniany komórka po komórce, a przykład w misji to podgląd arkusza (pole `example.sheets`) zamiast rozmowy z AI. Krok misji ma pole `copy` (formuła albo tabelka do wklejenia; kolumny rozdziela `\t`, wiersze `\n`), a zamiast sekcji „Dopytaj” jest „Spróbuj też” (pole `variants`).
+Akademia Arkuszy (katalog `arkusze/`) ma ten sam układ. Różnice: nie ma Dziennika (od grudnia 2026; `dziennik: false` w `js/kursy.js`, więc raport dla taty pomija stare wpisy), paleta zielona, odznaka postępu to arkusz wypełniany komórka po komórce, a przykład w misji to podgląd arkusza (pole `example.sheets`) zamiast rozmowy z AI. Krok misji ma pole `copy` (formuła albo tabelka do wklejenia; kolumny rozdziela `\t`, wiersze `\n`), a zamiast sekcji „Dopytaj” jest „Spróbuj też” (pole `variants`).
 
 Wszystkie misje Arkuszy są w jednym pliku `arkusze/js/content/misje.js`, bo na jego górze stoją dane przykładowego sklepu (tablice `RZECZY` i `CENY`) i pomocnik, który z nich robi tabelki do wklejenia i podglądy arkusza (`magazyn()`, `pulpit()`, `ceny()`, `wklej()`). Dzięki temu liczby w podglądach i na listach „Po czym poznasz” zawsze zgadzają się z tym, co dziecko wkleja. Zmiana ceny albo statusu w `RZECZY` przelicza wszystko. Pliki treści ładują się równolegle, więc pomocnik musi być w tym samym pliku co misje, które go używają.
 

@@ -249,13 +249,6 @@ table.sheet { border-collapse: collapse; width: 100%; font-size: .92rem; }
 .tcard .when { color: var(--steel); font-size: .92rem; }
 .tcard .copybox { margin: .25rem 0 0; font-size: .88rem; }
 
-/* ---- Dziennik ---- */
-.entries { list-style: none; padding: 0; margin: 1rem 0 0; display: grid; gap: .6rem; }
-.entry { background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); padding: .9rem 1.1rem; display: grid; grid-template-columns: 1fr auto; gap: .75rem; }
-.entry .when { font-family: var(--mono); font-size: .78rem; color: var(--steel); }
-.entry .del { border: 0; background: none; color: var(--steel); cursor: pointer; font-size: .85rem; padding: .2rem .4rem; }
-.entry .del:hover { color: var(--leaf-deep); }
-
 /* ---- Toast ---- */
 .toast { position: fixed; left: 50%; bottom: 1.5rem; transform: translate(-50%, 20px); background: var(--ink); color: #fff; padding: .7rem 1.1rem; border-radius: 999px; font-weight: 500; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; z-index: 40; max-width: 90vw; }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
@@ -313,7 +306,122 @@ html.locked body > *:not(#gate) { display: none !important; }
    Kolumna 900 px daje przy 17 px ponad 100 znaków w wierszu. Dla dziecka to za długo.
    Karty, tabele, podglądy arkusza i bloki do kopiowania zostają szerokie, skracamy sam tekst do czytania. */
 .main p, .main .step-text, .main .tip, .main li { max-width: 52ch; }
-.main li.step, .main .mission-list li, .main .entries li, .main .sheet td, .main .sheet th { max-width: none; }
+.main li.step, .main .mission-list li, .main .sheet td, .main .sheet th { max-width: none; }
 
 /* Jasna zieleń --leaf jest znakiem rozpoznawczym: logo, obramowania, wypełnione komórki.
    Tam, gdzie kolor nosi tekst, używamy ciemniejszej --leaf-deep (kontrast 5:1 na białym). */
+
+/* ---- Wersje misji do wyboru (tymczasowe, na czas wyboru) ---- */
+.wersje { background: var(--paper); border: 2px dashed var(--sel); border-radius: var(--radius); padding: .8rem 1.1rem; margin: 0 0 1.5rem; }
+.wersje nav { display: flex; flex-wrap: wrap; gap: .4rem; margin: .3rem 0 .5rem; }
+.wersje nav a { text-decoration: none; color: var(--ink); border: 1px solid var(--line); border-radius: 999px; padding: .3rem .85rem; font-weight: 500; font-size: .92rem; }
+.wersje nav a:hover { border-color: var(--sel); }
+.wersje nav a.on { background: var(--sel); border-color: var(--sel); color: #fff; }
+
+/* ---- Krok: obrazki przed i po, „Co się stało?”, „Dlaczego tak?” ---- */
+.sheet-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: .75rem; align-items: start; }
+.sheet-pair .sheet-wrap { margin: .7rem 0 0; }
+.step .sheet-wrap { margin: .7rem 0 0; }
+.what { margin-top: .7rem; background: var(--ok-soft); border-radius: var(--radius-sm); padding: .6rem .9rem; font-size: .96rem; max-width: 60ch; }
+.what-label { display: block; font-family: var(--display); font-weight: 700; font-size: .74rem; letter-spacing: .06em; text-transform: uppercase; color: var(--ok); margin-bottom: .1rem; }
+details.more { margin: .6rem 0 0; padding: .25rem .9rem; font-size: .96rem; max-width: 60ch; box-shadow: none; }
+details.more summary { font-size: .93rem; color: var(--sel-deep); }
+details.more p { margin-bottom: .6em; }
+
+/* ---- Wycinek arkusza: przerwy, kółka z numerami, ramki adresów jak w Arkuszach ---- */
+.sheet td { position: relative; }
+.sheet th.gap, .sheet td.gap { width: 1.6rem; min-width: 1.6rem; padding: 0; background: #F8F9FA; color: #A8B1BA; text-align: center; }
+.sheet tr.gaprow th, .sheet tr.gaprow td { padding: 0; height: 1rem; line-height: 1rem; font-size: .75rem; background: #F8F9FA; color: #7D8A97; }
+/* Wycinek ma tyle szerokości, ile treści: dwie wąskie kolumny nie rozjeżdżają się na całą stronę. */
+table.sheet.cut { width: auto; }
+.sheet.cut td:not(.gap) { min-width: 4.5rem; }
+.sheet td.r1 { box-shadow: inset 0 0 0 2px #1A73E8; background: #E8F0FE; }
+.sheet td.r2 { box-shadow: inset 0 0 0 2px #D93025; background: #FCE8E6; }
+.sheet td.drag { box-shadow: inset 0 0 0 2px #8AB4F8; background: repeating-linear-gradient(135deg, #F1F6FE 0 6px, #fff 6px 12px); }
+.r1t { color: #1A73E8; font-weight: 600; }
+.r2t { color: #D93025; font-weight: 600; }
+.pin { display: inline-grid; place-items: center; width: 1.25rem; height: 1.25rem; margin-right: .35rem; border-radius: 50%; background: #E37400; color: #fff; font-family: var(--body); font-size: .72rem; font-weight: 700; vertical-align: middle; }
+.sheet-wrap.mini { margin: 0; box-shadow: none; }
+.sheet-wrap.mini table.sheet { width: auto; font-size: .8rem; }
+.sheet-wrap.mini .sheet th, .sheet-wrap.mini .sheet td { padding: .18rem .5rem; min-width: 2.6rem; }
+.sheet-wrap.mini .fx-bar { font-size: .8rem; padding: .3rem .5rem; }
+
+/* ---- Słowniczek ---- */
+.gloss { display: grid; gap: .7rem; }
+.gl { display: grid; grid-template-columns: 190px 1fr; gap: 1.1rem; align-items: center; background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); padding: .85rem 1.1rem; }
+.gl-pic { display: flex; justify-content: center; }
+.gl-txt > strong { font-family: var(--display); font-size: 1.12rem; display: block; margin-bottom: .15rem; }
+code.big { font-size: 1.35rem; padding: .3rem .8rem; }
+@media (max-width: 560px) { .gl { grid-template-columns: 1fr; } .gl-pic { justify-content: flex-start; } }
+
+/* ---- Karty „co jeszcze umie formuła” ---- */
+.ops { display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: .7rem; margin: 1rem 0; }
+.op { background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); padding: .8rem 1rem; }
+.op code { font-size: 1.15rem; display: inline-block; margin-bottom: .45rem; }
+.op p { font-size: .93rem; margin: 0; }
+
+/* ---- Rozmowa z Kratkiem ---- */
+.chat { display: grid; gap: .4rem; margin: 1rem 0; }
+.bubble { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: .6rem; align-items: start; }
+.bubble.first { margin-top: .45rem; }
+.bubble.ty { grid-template-columns: minmax(0, 1fr); justify-items: end; }
+.bubble .ava { width: 52px; }
+.bubble .b { background: var(--paper); border: 1px solid var(--line); border-radius: 4px 16px 16px 16px; padding: .6rem .95rem; max-width: 56ch; box-shadow: var(--shadow); }
+.bubble.ty .b { background: var(--sel-soft); border-color: transparent; border-radius: 16px 4px 16px 16px; box-shadow: none; }
+.bubble .who { display: block; font-family: var(--display); font-weight: 700; font-size: .78rem; letter-spacing: .02em; color: var(--leaf-deep); }
+.bubble.ty .who { color: var(--sel-deep); }
+.kratek { width: 52px; height: 52px; display: block; }
+.kr-body { fill: #fff; stroke: var(--leaf); stroke-width: 3; }
+.kr-eye { fill: var(--ink); }
+.kr-shine { fill: #fff; }
+.kr-smile { fill: none; stroke: var(--ink); stroke-width: 2.5; stroke-linecap: round; }
+.kr-handle { fill: var(--sel); stroke: #fff; stroke-width: 2; }
+
+/* ---- Zagadka ---- */
+.quiz { background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); padding: 1rem 1.2rem; margin: 1rem 0; box-shadow: var(--shadow); }
+.quiz .q { font-weight: 600; margin-bottom: .2rem; }
+.quiz .opts { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .7rem; }
+.opt { font: inherit; color: var(--ink); background: var(--bed); border: 2px solid var(--line); border-radius: 999px; padding: .45rem 1.05rem; cursor: pointer; }
+.opt:hover:not([disabled]) { border-color: var(--sel); }
+.opt.right { background: var(--ok-soft); border-color: var(--ok); color: var(--ok); font-weight: 600; }
+.opt.wrong { background: var(--bad-soft); border-color: var(--bad); color: var(--bad); }
+.opt[disabled] { cursor: default; }
+.opt[disabled]:not(.right) { opacity: .55; }
+.q-nie { color: var(--bad); font-size: .95rem; margin: .7rem 0 0; }
+.q-why { margin-top: .4rem; }
+.q-why .callout { margin-bottom: 0; }
+
+/* ---- Etapy i „Teraz już wiesz” ---- */
+.stage { margin: 2rem 0 .3rem; padding-top: 1.1rem; border-top: 2px solid var(--line); }
+.stage:first-child { margin-top: .5rem; }
+.stage-no { display: inline-block; font-family: var(--mono); font-size: .76rem; background: var(--ink); color: #fff; border-radius: 999px; padding: .1rem .65rem; margin-bottom: .45rem; }
+.stage h3 { font-size: 1.3rem; margin-bottom: .2rem; }
+.learned { margin-top: 1.2rem; }
+ol.tasks { padding-left: 1.3em; }
+ol.tasks li { margin: .35em 0; }
+
+/* ---- Mini-arkusz do zabawy ---- */
+.play { margin: 1rem 0 1.5rem; }
+.play .sheet-wrap { margin-bottom: .6rem; }
+.play-sheet td[data-play-cell] { cursor: pointer; }
+.play-sheet td[data-play-cell]:hover { background: #F8FAFD; }
+.play-sheet td.ed { padding: 0; background: var(--warn-soft); }
+.play-sheet td.ed.r2 { background: #FCE8E6; }
+.play-sheet td.ed input { width: 100%; border: 0; border-radius: 0; background: transparent; font: inherit; text-align: right; padding: .3rem .6rem; color: var(--ink); }
+.play-sheet td.ed input:focus { outline: none; }
+.play-sheet td.pop { animation: pop .45s ease; }
+@keyframes pop { from { background: #C6DAFC; } to { background: transparent; } }
+.sheet td.r1.pulse { animation: pulse1 .9s ease 2; }
+.sheet td.r2.pulse { animation: pulse2 .9s ease 2; }
+@keyframes pulse1 { 50% { box-shadow: inset 0 0 0 5px #1A73E8; } }
+@keyframes pulse2 { 50% { box-shadow: inset 0 0 0 5px #D93025; } }
+.play-tools { display: flex; gap: .5rem; flex-wrap: wrap; margin: .2rem 0 .6rem; }
+.play-msg { background: var(--ok-soft); border-radius: var(--radius-sm); padding: .65rem .95rem; min-height: 2.7rem; max-width: 60ch; }
+.play-msg:empty { display: none; }
+.decode { margin-top: 1rem; }
+.decode-parts { display: flex; gap: .4rem; flex-wrap: wrap; }
+.part { font-family: var(--mono); font-size: 1.35rem; font-weight: 600; min-width: 3rem; padding: .3rem .7rem; color: var(--ink); background: var(--paper); border: 2px solid var(--line); border-radius: var(--radius-sm); cursor: pointer; }
+.part:hover { border-color: var(--steel); }
+.part.on { border-color: var(--ink); background: var(--bed); }
+.part.r1t { color: #1A73E8; }
+.part.r2t { color: #D93025; }

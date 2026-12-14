@@ -3,7 +3,7 @@ window.ARKUSZE = window.ARKUSZE || {};
 window.ARKUSZE.parent = {
   title: 'Dla rodzica',
   intro: [
-    'Ta strona jest dla Ciebie. Akademia Arkuszy to 12 misji po najwyżej 20 minut, do przejścia po kolei, jedna lub dwie w tygodniu. Poziom: od zera do środka, czyli od „co to komórka” do JEŻELI, WYSZUKAJ.PIONOWO i tabeli przestawnej. Celem nie jest znajomość menu, tylko sposób myślenia: dane osobno, podsumowanie osobno, formuła zamiast liczenia w głowie, zakres z zapasem, sprawdzenie, czy wynik ma sens.',
+    'Ta strona jest dla Ciebie. Akademia Arkuszy to 12 misji po około 30 minut, do przejścia po kolei, jedna lub dwie w tygodniu. Poziom: od zera do środka, czyli od „co to komórka” do JEŻELI, WYSZUKAJ.PIONOWO i tabeli przestawnej. Celem nie jest znajomość menu, tylko sposób myślenia: dane osobno, podsumowanie osobno, formuła zamiast liczenia w głowie, zakres z zapasem, sprawdzenie, czy wynik ma sens.',
     'Cały kurs stoi na jednym przykładzie: sklepie z rzeczami z domu, które dziecko chce sprzedać na Vinted albo OLX. Misje 0–9 dziecko robi w pliku „Sklep treningowy” na danych przykładowych, a dwie ostatnie to własny plik „Mój sklep” na prawdziwych rzeczach. Stan na listopad 2026: Google zmienia nazwy w menu częściej, niż byśmy chcieli, więc ścieżki traktuj jako punkt startu.'
   ],
   sections: [
@@ -11,7 +11,7 @@ window.ARKUSZE.parent = {
       title: 'Jak to działa',
       html: '<ul>' +
         '<li><strong>Misje idą po kolei</strong>, bo każda korzysta z poprzedniej. Możesz je odblokować wszystkie naraz przełącznikiem na dole tej strony.</li>' +
-        '<li><strong>Każda misja</strong> ma: po co to (z ramką „Kto tego używa naprawdę”), podgląd arkusza (jak ma wyglądać wynik), kroki z formułami i tabelkami do skopiowania, listę „po czym poznasz, że wyszło”, warianty do spróbowania, zadanie bez ściągi i odkrycie.</li>' +
+        '<li><strong>Każdą misję prowadzi Kratek</strong>, gadająca komórka. Krótkimi dymkami tłumaczy, co robi każda funkcja, po co i jak jej użyć dalej. Dymki „Ty” to pytania, które dziecko zwykle zadaje. Między dymkami są kroki z formułami i tabelkami do skopiowania, obrazki arkusza przed i po, a w każdej misji dwie zagadki „zgadnij, zanim zrobisz”. Na końcu: „Co już umiesz i co dalej”, lista „po czym poznasz, że wyszło” i zadanie bez ściągi. Pod „Po co to” jest ramka „Kto tego używa naprawdę”.</li>' +
         '<li><strong>Przycisk Kopiuj</strong> wkłada formułę albo całą tabelkę do schowka. Dziecko klika komórkę w Arkuszu i wciska Ctrl + V. Tabelki wklejają się od razu w kilka kolumn, więc wolne pisanie nie blokuje misji. Dane przykładowe są celowo te same u każdego: dzięki temu liczby w podglądach zgadzają się z tym, co dziecko widzi u siebie.</li>' +
         '<li><strong>Niezbędnik</strong> to ściąga wszystkich formuł i ścieżek w menu. Karty odblokowują się z misjami. Da się wydrukować.</li>' +
         '<li><strong>Postęp zapisuje się tylko w tej przeglądarce</strong>, osobno dla każdego domownika. Gdy domowników jest kilku, strona po otwarciu pyta, kto się uczy. Kod zapisu całej Akademii (wszystkie kursy, wszyscy domownicy) jest na stronie startowej, w <a href="../#rodzina">Rodzina i kopia</a>. Strona sama przypomina o kopii co kilka misji.</li>' +
@@ -64,11 +64,11 @@ window.ARKUSZE.parent = {
     {
       title: 'Twoja rola',
       html: '<ul>' +
-        '<li><strong>Bądź obok przy misjach z „Pokaż rodzicowi”</strong>, czyli prawie wszystkich. To zwykle dwie minuty na końcu: dziecko pokazuje wynik i zmienia jedną liczbę na Twoich oczach. Misje 2 i 7 może zrobić całkiem samo.</li>' +
-        '<li><strong>Nie pisz formuł za dziecko.</strong> Gdy coś nie działa, zapytaj: „Co mówi Arkusz, gdy najedziesz na czerwony trójkącik?” i „Który kawałek formuły robi co?”. Czytanie błędu jest w misjach 2 i 6 i to jedna z najważniejszych umiejętności kursu.</li>' +
+        '<li><strong>Bądź pod ręką przy misjach 0, 8 i 9.</strong> W misji 0 dziecko udostępnia Ci plik, w misji 8 pyta Cię o radę do bazy wiedzy, a w misji 9 instaluje z Tobą aplikację w telefonie i wpisuje cel oszczędzania. Pozostałe misje może robić samo. Po każdej poproś o dwie minuty pokazu: dziecko pokazuje wynik i zmienia jedną liczbę na Twoich oczach.</li>' +
+        '<li><strong>Nie pisz formuł za dziecko.</strong> Gdy coś nie działa, zapytaj: „Co mówi Arkusz, gdy najedziesz na czerwony trójkącik?” i „Który kawałek formuły robi co?”. Czytanie błędu jest w misjach 6, 9 i 11 i to jedna z najważniejszych umiejętności kursu.</li>' +
         '<li><strong>Pytaj „skąd wiesz, że wynik jest dobry?”</strong> częściej niż „ile wyszło?”. Suma w prawym dolnym rogu, ręczne policzenie dwóch wierszy, porównanie z tabelą przestawną: to są sprawdzenia, które chwalisz.</li>' +
         '<li><strong>Pozwól wklejać tabelki z Akademii</strong> i nie każ przepisywać. Pisanie na klawiaturze nie jest celem tego kursu. Podmienianie wartości na swoje już tak.</li>' +
-        '<li><strong>Jedna misja to jedna sesja.</strong> Nie rób dwóch pod rząd, nawet jeśli prosi. Misje są pisane na 15–20 minut, a najgęstsze to 3, 6 i 8. Jeśli misja trwa dłużej niż pół godziny, przerwij i dokończ następnego dnia. Sekcje „Spróbuj też” i „Odkrycie” są dodatkami poza tym czasem.</li>' +
+        '<li><strong>Jedna misja to jedna sesja.</strong> Nie rób dwóch pod rząd, nawet jeśli prosi. Misje są pisane na około 30 minut, a najgęstsze to 3, 6 i 9. Jeśli misja trwa dłużej niż 40 minut, przerwij i dokończ następnego dnia: odhaczone kroki się zapisują.</li>' +
         '<li><strong>Prawdziwe dane działają lepiej niż zmyślone.</strong> Dane przykładowe są po to, żeby kroki i podglądy się zgadzały. W zadaniach „bez ściągi” dziecko dokłada swoje rzeczy, a w misjach 10 i 11 buduje własny plik. Pomóż mu wybrać, co naprawdę może iść na sprzedaż.</li>' +
         '</ul>'
     },
@@ -95,11 +95,11 @@ window.ARKUSZE.parent = {
         '<li><strong>Formuła pokazuje #BŁĄD! albo #NAZWA?</strong> W 9 przypadkach na 10 to region arkusza (Plik → Ustawienia → Ustawienia regionalne: Polska) albo przecinek zamiast średnika. Trzeci podejrzany: cudzysłowy skopiowane jako ozdobne „ ” zamiast prostych " ".</li>' +
         '<li><strong>Liczby stoją po lewej stronie komórki.</strong> To tekst, nie liczba, i nie da się go zsumować. Zwykle przez kropkę zamiast przecinka (3.5 zamiast 3,5) albo dopisane „zł”. Wpisz od nowa same cyfry z przecinkiem i ustaw format.</li>' +
         '<li><strong>Data nie jest datą.</strong> Też stoi po lewej. Wpisz w formie 1.09.2026 albo skrótem Ctrl + ; dla dzisiejszej.</li>' +
-        '<li><strong>Suma „nie widzi” nowego wiersza.</strong> Zakres kończy się za wcześnie. Powiększyć zakres do F100. Misja 2, krok 2.</li>' +
+        '<li><strong>Suma „nie widzi” nowego wiersza.</strong> Zakres kończy się za wcześnie. Powiększyć zakres do F100. Misja 2, część 2.</li>' +
         '<li><strong>Po sortowaniu ceny nie pasują do rzeczy.</strong> Posortowana została jedna kolumna zamiast całej tabelki. Ctrl + Z natychmiast, potem zaznaczyć całość i sortować jeszcze raz. Kolumna Nr pozwala wrócić do porządku.</li>' +
         '<li><strong>Zniknęły wiersze.</strong> Filtr. Dane → Usuń filtr.</li>' +
         '<li><strong>Uchwyt wypełniania nie łapie.</strong> Najpierw kliknięcie w komórkę, potem najechanie dokładnie na niebieski kwadracik w rogu, aż kursor zmieni się w krzyżyk. Na touchpadzie bywa trudno, mysz pomaga.</li>' +
-        '<li><strong>Za dużo czytania.</strong> Przeczytaj sekcję „Po co to” na głos, resztę zrobi sam. Podgląd arkusza można pominąć, kroki nie.</li>' +
+        '<li><strong>Za dużo czytania.</strong> Dymki Kratka są krótkie, ale na początek możecie czytać je razem, na głos. Ważniejsze od czytania są zagadki: niech zgaduje, zanim zrobi krok. Kroków pominąć się nie da.</li>' +
         '<li><strong>Sklep go nie wciąga.</strong> Formuły są te same dla każdej listy: kolekcja kart, książki do przeczytania, wyniki z treningów. Wystarczy podmienić kolumny w Magazynie.</li>' +
         '<li><strong>Chce zaliczać bez robienia.</strong> Przycisk zaliczenia jest na końcu strony i można go cofnąć. Zasada domowa: zaliczamy po pokazaniu karty w pliku.</li>' +
         '</ul>'

@@ -333,7 +333,7 @@ table.sheet.cut { width: auto; }
 /* ---- Karty „co jeszcze umie formuła” ---- */
 .ops { display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: .7rem; margin: 1rem 0; }
 .op { background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); padding: .8rem 1rem; }
-.op code { font-size: 1.15rem; display: inline-block; margin-bottom: .45rem; }
+.op code { font-size: 1.15rem; display: inline-block; margin-bottom: .45rem; max-width: 100%; overflow-wrap: anywhere; }
 .op p { font-size: .93rem; margin: 0; }
 
 /* ---- Rozmowa z Kratkiem ---- */
